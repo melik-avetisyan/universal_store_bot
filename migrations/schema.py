@@ -20,8 +20,9 @@ class User(Base):
 
     id = mapped_column(Integer, primary_key=True)
     tg_id: Mapped[int] = mapped_column(BigInteger)
-    role: Mapped[str]
-    name: Mapped[str]
+    role: Mapped[str] = mapped_column(default='user')
+    name: Mapped[str | None]
+    number: Mapped[str | None]
 
     addresses: Mapped[list['Address']] = relationship(
         back_populates='user', lazy='selectin'
@@ -42,7 +43,7 @@ class Address(Base):
     user_id = mapped_column(Integer, ForeignKey('user_account.id'),
                             nullable=False)
     address: Mapped[str]
-    comment: Mapped[str]
+    comment: Mapped[str | None]
 
     user: Mapped['User'] = relationship(
         back_populates='addresses'
@@ -61,7 +62,8 @@ class Category(Base):
 
     id = mapped_column(Integer, primary_key=True)
     name: Mapped[str]
-    tag: Mapped[str]
+    description: Mapped[str | None]
+    tag: Mapped[str | None]
 
     products: Mapped[list['Product']] = relationship(
         back_populates='category', lazy='selectin'
@@ -80,11 +82,13 @@ class Product(Base):
                                 nullable=False)
     name: Mapped[str]
     description: Mapped[str | None]
-    link: Mapped[str]
-    price: Mapped[int]
-    stock: Mapped[int]
-    unit: Mapped[int]
-    half_unit: Mapped[bool]
+    link: Mapped[str | None]
+    price: Mapped[int | None]
+    stock: Mapped[int | None]
+    unit: Mapped[str | None]
+    step: Mapped[float | None]
+    show_stok: Mapped[bool | None]
+    tag: Mapped[str | None]
 
     category: Mapped['Category'] = relationship(
         back_populates='products'
@@ -149,6 +153,15 @@ class Sale(Base):
     def __repr__(self):
         return f"Sale(id={self.id}, order_id={self.order_id}, " \
                f"product_id={self.product_id}, amount={self.amount})"
+
+
+class Setting(Base):
+    __tablename__ = 'setting'
+
+    id = mapped_column(Integer, primary_key=True)
+    name: Mapped[str]
+    description: Mapped[str]
+    lint: Mapped[str]
 
 
 async def prepare_db(config):

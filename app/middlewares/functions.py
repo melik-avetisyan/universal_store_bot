@@ -13,8 +13,18 @@ class TailCutter:
         try:
             await self.bot.delete_message(message_id=self.msg_id,
                                           chat_id=self.chat_id,)
-        except TelegramBadRequest as e:
-            print('hendling error', e)
+        except TelegramBadRequest:
+            try:
+                await self.bot.edit_message_reply_markup(
+                    message_id=self.msg_id,
+                    chat_id=self.chat_id,
+                    reply_markup=None
+                )
+            except TelegramBadRequest as e:
+                if "message is not modified" in str(e):
+                    pass
+                else:
+                    raise e
 
 
 async def plug():

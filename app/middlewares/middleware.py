@@ -6,11 +6,13 @@ from aiogram.fsm.context import FSMContext
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, Message
 
-from app.db.processing import DB
+from app.db.processing import DataBaseProcessing
 from app.middlewares.functions import TailCutter, plug
+from app.keyboards_text.formater import Formater
+from app.lexicon.lexicon import Lexicon
 
 
-class LexiconMiddleware(BaseMiddleware):
+class FormaterMiddleware(BaseMiddleware):
 
     async def __call__(
             self,
@@ -20,8 +22,7 @@ class LexiconMiddleware(BaseMiddleware):
             data: dict[str, Any]
             ) -> Any:
 
-        Lexicon = data.get('Lexicon')
-        data['lexicon'] = Lexicon()
+        data['formater'] = Formater(Lexicon())
 
         result = await handler(event, data)
 
@@ -42,7 +43,7 @@ class SessionMiddleware(BaseMiddleware):
 
         async with SessionFabric() as session:
             try:
-                data['db'] = DB(session)
+                data['dbp'] = DataBaseProcessing(session)
                 result = await handler(event, data)
 
             except Exception:
@@ -66,14 +67,18 @@ class CutterMiddleWare(BaseMiddleware):
         msg = user_data.get('msg')
 
         if msg:
+            print('current msg', msg['msg_id'])
 
             data['tail_cutter'] = TailCutter(bot=data['bot'],
                                              msg_id=msg['msg_id'],
                                              chat_id=msg['chat_id'])
         else:
+            print('msg: none')
             data['tail_cutter'] = plug
 
         event = await handler(event, data)
+
+        print('after handling new msg', event.message_id, type(event))
 
         if isinstance(event, Message):
             msg_id = event.message_id
