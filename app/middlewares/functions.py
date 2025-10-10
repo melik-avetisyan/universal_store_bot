@@ -21,10 +21,7 @@ class TailCutter:
                     reply_markup=None
                 )
             except TelegramBadRequest as e:
-                if "message is not modified" in str(e):
-                    pass
-                else:
-                    raise e
+                print(e)
 
 
 async def plug():

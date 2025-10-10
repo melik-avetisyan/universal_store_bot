@@ -1,10 +1,15 @@
 from aiogram.fsm.state import State, StatesGroup
 
 
-class FSM_Cathegory(StatesGroup):
+class FSM_Category(StatesGroup):
+    showcase = State()
+    widget = State()
     name = State()
+    discount = State()
+    link = State()
     description = State()
-    tag = State()
+    delete = State()
+    edit = State()
 
 
 class FSM_Product(StatesGroup):

@@ -1,5 +1,5 @@
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -11,10 +11,11 @@ from app.db.connection import get_connection
 
 from app.middlewares.middleware import (FormaterMiddleware,
                                         SessionMiddleware,
-                                        CutterMiddleWare)
-
-from app.handlers import (admin,
-                          user)
+                                        CutterMiddleWare,
+                                        )
+from app.handlers import (admin_showcase,
+                          user_shopping,
+                          commands)
 
 
 async def main(config: Config):
@@ -26,13 +27,16 @@ async def main(config: Config):
               default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = Dispatcher(storage=storage)
 
+    # dp.update.middleware(TestMiddleware())
     dp.update.middleware(CutterMiddleWare())
     dp.update.middleware(FormaterMiddleware())
     dp.update.middleware(SessionMiddleware())
 
-    dp.include_router(admin.router)
-    dp.include_router(user.router)
+    dp.include_router(commands.router)
+    dp.include_router(admin_showcase.router)
+    dp.include_router(user_shopping.router)
 
-    SessionFabric: AsyncSession = await get_connection(config)
+    SessionFabric: async_sessionmaker[AsyncSession] = (
+                                            await get_connection(config))
 
-    await dp.start_polling(bot, SessionFabric=SessionFabric)
+    await dp.start_polling(bot, session_fabric=SessionFabric)
