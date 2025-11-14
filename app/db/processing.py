@@ -27,8 +27,8 @@ class DataBaseAbstract(ABC):
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def get_instance(self, table: str,
-                           **fields_values: dict[str, int | str]):
+    async def _get_one(self, table: str,
+                       **fields_values: dict[str, int | str]):
 
         async with self.session.begin():
 
@@ -48,18 +48,23 @@ class DataBaseAbstract(ABC):
 
         return result
 
-    async def get_many_execute(self, table: str,
-                               columns: list[str],
-                               order_by: str | None = None,
-                               to_desc=False,
-                               **fields_values) -> list[Row[Any]]:
+    async def _get_many_execute(self, table: str,
+                                columns: list[str],
+                                order_by: str | None = None,
+                                to_desc=False,
+                                **fields_values) -> list[Row[Any]]:
+
+        '''
+        по умолчанию сортировка по первой пререданной в параметр columns
+        колоке по возрастающей
+        '''
 
         async with self.session.begin():
 
             table = self.tables[table]
-            columns_ = [getattr(table, col, None) for col in columns]
+            _columns = [getattr(table, col) for col in columns]
 
-            stm = select(*columns_)
+            stm = select(*_columns)
 
             if fields_values:
 
@@ -68,7 +73,7 @@ class DataBaseAbstract(ABC):
 
                 stm = stm.where(*conditions)
 
-            order_col = getattr(table, order_by) if order_by else columns_[0]
+            order_col = getattr(table, order_by) if order_by else _columns[0]
 
             if to_desc:
                 stm = stm.order_by(desc(order_col))
@@ -83,7 +88,8 @@ class DataBaseAbstract(ABC):
 
         return result
 
-    async def add_one(self, table: str = None, instance=None, **data):
+    async def add_one(self, table: str = None, instance=None,
+                      **data: dict[str, str | None | int]):
 
         try:
 
@@ -91,7 +97,11 @@ class DataBaseAbstract(ABC):
                 table = self.tables[table]
                 instance = table(**data)
 
-            self.session.add(instance)
+            if 'id' in data and data['id'] is not None:
+                instance = await self.session.merge(instance)
+            else:
+                self.session.add(instance)
+
             await self.session.commit()
             self.session.expunge(instance)
             return instance
@@ -101,7 +111,7 @@ class DataBaseAbstract(ABC):
             await self.session.rollback()
             raise
 
-    async def delete(self, table, **fields_values):
+    async def _delete(self, table, **fields_values):
 
         '''with and condition'''
 
@@ -128,17 +138,17 @@ class DataBaseProcessing(DataBaseAbstract):
         if not fields_values:
             raise ValueError("Delete without conditions is not allowed")
 
-        rowcount = await self.delete(table=table, **fields_values)
+        rowcount = await self._delete(table=table, **fields_values)
 
         print(f'was deleted {rowcount} row/s')
 
-    async def get_one(self,
-                      table: str,
-                      target_field: str = None,
-                      **fields_values
-                      ) -> DeclarativeBase | None | str | int:
+    async def get_instance(self,
+                           table: str,
+                           target_field: str = None,
+                           **fields_values
+                           ) -> DeclarativeBase | None | str | int:
 
-        instance = await self.get_instance(table=table, **fields_values)
+        instance = await self._get_one(table=table, **fields_values)
 
         if not instance:
             return None
@@ -155,13 +165,13 @@ class DataBaseProcessing(DataBaseAbstract):
 
         columns = ['id', 'name'] if not custom_columns else custom_columns
 
-        res = await self.get_many_execute(table=table, columns=columns,
-                                          **fields_values)
+        res = await self._get_many_execute(table=table, columns=columns,
+                                           **fields_values)
         return res
 
-    async def change_role(self, tg_id):
+    async def switch_role(self, tg_id: int) -> str:
 
-        user = await self.get_instance(table=Table.USER, tg_id=tg_id)
+        user = await self._get_one(table=Table.USER, tg_id=tg_id)
 
         user.role = Role.USER if user.role == Role.ADMIN else Role.ADMIN
 
@@ -174,7 +184,7 @@ class DataBaseProcessing(DataBaseAbstract):
     async def recording(self, table, **data):
 
         if table == Table.USER:
-            instance = await self.get_instance(table=table, **data)
+            instance = await self._get_one(table=table, **data)
 
             if instance:
                 return instance
@@ -182,3 +192,15 @@ class DataBaseProcessing(DataBaseAbstract):
                 return await self.add_one(table=table, **data)
 
         return await self.add_one(table=table, **data)
+
+    async def change_field_by_id(self,
+                                 table: str,
+                                 id: int,
+                                 target_field: str,
+                                 new_value: str | int | None):
+
+        isinstance = await self._get_one(table=table, id=id)
+        setattr(isinstance, target_field, new_value)
+        isinstance = await self.add_one(instance=isinstance)
+
+        return isinstance

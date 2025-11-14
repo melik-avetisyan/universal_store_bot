@@ -3,11 +3,13 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from sqlalchemy import Row
 from sqlalchemy.orm import DeclarativeBase
 from typing import Any
+from app.enums.enums import Role, Window, Entity
+from app.lexicon.lexicon import Lexicon
 
 
 class Formater:
 
-    def __init__(self, lexicon):
+    def __init__(self, lexicon: Lexicon):
         self.lexicon = lexicon
 
     def dynamic_keyboard(self,
@@ -15,7 +17,6 @@ class Formater:
                          default_kb: str = None,
                          last_button: str = None,
                          case: str = None,
-                         couple_colunm: bool = False
                          ) -> InlineKeyboardMarkup:
         if case:
             sticker = self.lexicon.base['stiker_case'][case]
@@ -23,8 +24,7 @@ class Formater:
             sticker = ''
 
         dynamic_dict = {str(row[0]): f'{sticker} {row[1]}'
-                        if not couple_colunm else
-                        f'{sticker} {row[1]} {row[2]}' for row in data}
+                        for row in data}
 
         keyboard = self.common_keyboard(dyncamic_keyboard=dynamic_dict,
                                         default_keyboard=default_kb,
@@ -83,32 +83,45 @@ class Formater:
 
         return keyboard.as_markup()
 
-    def show_text(self,
-                  template: str,
-                  data: dict[str, str | int] = None,
-                  instance: DeclarativeBase = None,
-                  for_admin=True) -> str:
-
-        if instance:
-            data = self.to_dict(instance=instance, template=template)
+    def to_text(self,
+                data: dict[str, str | int | bool],
+                template: str,
+                role: str,
+                ) -> str:
 
         res = ''
+        inner_data = {**data}
+
+        if template == Entity.PRODUCT:
+
+            per_one = self.lexicon.product['per_one']
+            is_in_stock: bool = inner_data.get('in_stock')
+
+            stock: str = (self.lexicon.product['in_stock']['in_stock']
+                          if is_in_stock else
+                          self.lexicon.product['in_stock']['out_of_stock'])
+
+            inner_data['in_stock'] = stock
 
         for key, value in self.lexicon.templates[template].items():
+            if role in value:
 
-            if (field := data.get(key)):
-                if key != 'link' or key != 'id':
-                    res += f'{value}: {field}\n'
-            else:
-                if for_admin and key != 'id':
-                    res += f'{value}:-\n'
+                field = inner_data.get(key)
 
-        if for_admin:
-            res += self.lexicon.man[template]
+                literal = '' if role == Role.USER else value[0]
+                punctuation = (': ' if role == Role.ADMIN else per_one
+                               if key == 'unit' else '')
+                text = (str(field) if field else '-' if
+                        role == Role.ADMIN else '')
+                sep = '' if role == Role.USER and key == 'price' else '\n'
+
+                res += literal+punctuation+text+sep
 
         return res
 
-    def to_dict(self, instance: DeclarativeBase, template: str
+    def to_dict(self,
+                instance: DeclarativeBase,
+                template: str
                 ) -> dict[str:str]:
 
         result = {field: getattr(instance, field, None) for field in
@@ -116,23 +129,103 @@ class Formater:
 
         return result
 
-    def user_setting_text(self, instance: DeclarativeBase, about: str
-                          ) -> None | str | tuple[str, str]:
+    def user_setting_text(self,
+                          instance: DeclarativeBase | None,
+                          window: str):
 
         if not instance:
-
-            return self.lexicon.base[about], None
+            return self.lexicon.man[Role.USER][window], None
 
         else:
-
-            if about in ('category', 'product'):
-
-                text = self.show_text(instance=instance,
-                                      template=about,
-                                      for_admin=False)
-            else:
-                text = getattr(instance, 'description')
-
+            text = getattr(instance, 'description')
             link = getattr(instance, 'link', None)
-
             return text, link
+
+    def to_radio_kb(self,
+                    instance: dict[str: str | None | int],
+                    field: str,
+                    entity: str,
+                    dict_width: int,
+                    last_button: str = None
+                    ) -> InlineKeyboardMarkup:
+
+        value_for_compare = instance.get(field)
+
+        if field == 'in_stock':
+            value_for_compare = (self.lexicon.product[field]['in_stock']
+                                 if value_for_compare else
+                                 self.lexicon.product[field]['out_of_stock'])
+
+        template = getattr(self.lexicon, entity)
+        template = template[field]
+
+        yes = self.lexicon.base['radio_icon']['yes']
+        no = self.lexicon.base['radio_icon']['no']
+
+        radio_dict = {key: yes+value if value == value_for_compare
+                      else no+value for key, value in template.items()}
+
+        keyboard = self.common_keyboard(dyncamic_keyboard=radio_dict,
+                                        last_button=last_button,
+                                        dict_width=dict_width)
+
+        return keyboard
+
+    def carousel_kb(self,
+                    amount: int,
+                    unit: str,
+                    current_index: int,
+                    length: int) -> InlineKeyboardMarkup:
+
+        product_counter = f'{current_index+1}/{length}'
+        product_amount = f'{round(amount, 2)} {unit}'
+
+        carousel_dict = self.lexicon.keyboards['carousel']
+        carousel_dict['product_counter'] = product_counter
+        carousel_dict['amount'] = product_amount
+
+        keyboard = self.common_keyboard(dyncamic_keyboard=carousel_dict,
+                                        dict_width=3,
+                                        last_button='back')
+
+        return keyboard
+
+    def show_basket(self,
+                    basket: dict[str, tuple[float, str, int]],
+                    verbose: bool = False) -> str:
+
+        result = f'\n{self.lexicon.basket['basket']}'
+
+        amount = len(basket)
+        total_money = sum([row[0]*row[2] for row in basket.values()], 0)
+        total_money = int(total_money)
+        match amount:
+            case quantity if quantity == 0 or quantity >= 5:
+                result += f'{str(quantity)} {self.lexicon.basket['0_5_pos']}'
+            case quantity if 2 <= quantity <= 4:
+                result += f'{str(quantity)} {self.lexicon.basket['2_4_pos']}'
+            case quantity if quantity == 1:
+                result += f'{str(quantity)} {self.lexicon.basket['1_pos']}'
+
+        result += f'{str(total_money)}{self.lexicon.basket['rub']}'
+
+        if verbose:
+
+            for position in basket.values():
+                summa = int(position[0]*position[2])
+                result += f'{self.lexicon.basket['tag']} ' \
+                          f'{position[1]} {self.lexicon.basket['per']} ' \
+                          f'{position[2]} {self.lexicon.basket['equal']} ' \
+                          f'{str(summa)}'
+
+        return result
+
+    def show_addresses(self, data: list[Row[Any]]) -> str:
+
+        result = self.lexicon.user_setting['my_addresses']
+        tag = self.lexicon.base['address']
+
+        for row in data:
+            result += tag+row[0]+'\n\n'
+
+        return result

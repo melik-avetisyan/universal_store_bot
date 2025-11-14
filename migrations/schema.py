@@ -2,7 +2,7 @@ from datetime import datetime
 import asyncio
 
 import asyncpg
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import Index, UniqueConstraint, text
 from sqlalchemy import Integer, ForeignKey, BigInteger, Date, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.ext.asyncio import AsyncAttrs, create_async_engine
@@ -22,10 +22,10 @@ class User(Base):
     id = mapped_column(Integer, primary_key=True)
     tg_id: Mapped[int] = mapped_column(BigInteger, nullable=False,
                                        unique=True)
-    username: Mapped[str] = mapped_column(nullable=True)
     role: Mapped[str] = mapped_column(default=Role.USER.value)
     name: Mapped[str | None]
-    number: Mapped[str | None]
+    phone: Mapped[str | None]
+    is_active: Mapped[bool] = mapped_column(default=True)
 
     addresses: Mapped[list['Address']] = relationship(
         back_populates='user', lazy='selectin'
@@ -33,7 +33,7 @@ class User(Base):
 
     def __repr__(self):
         return f"User(id={self.id}, tg_id={self.tg_id}, " \
-               f"username={self.username} " \
+               f"phone={self.phone} " \
                f"name={self.name}, role={self.role})"
 
 
@@ -43,30 +43,35 @@ class Address(Base):
     id = mapped_column(Integer, primary_key=True)
     user_id = mapped_column(Integer, ForeignKey('user_account.id'),
                             nullable=False)
-    address: Mapped[str] = mapped_column(unique=True, nullable=False)
-    comment: Mapped[str | None]
+    name: Mapped[str] = mapped_column(unique=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(default=True)
 
     user: Mapped['User'] = relationship(
         back_populates='addresses'
     )
-    customer_orders: Mapped[list['Order']] = relationship(
-        back_populates='address', lazy='selectin'
+    orders: Mapped[list['Order']] = relationship(
+        back_populates='address'
     )
 
     def __repr__(self):
-        return f"Addres(id={self.id}, user_id={self.user_id}, " \
+        return f"Address(id={self.id}, user_id={self.user_id}, " \
                f"address={self.address} comment={self.comment})"
 
 
 class Category(Base):
     __tablename__ = 'category'
+    __table_args__ = (
+        Index('uq_category_name_active',
+              'name',
+              unique=True,
+              postgresql_where=text('is_active IS TRUE')),
+    )
 
     id = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str | None]
     link: Mapped[str | None]
-    discount: Mapped[int | None]
-    hide: Mapped[bool] = mapped_column(default=False)
+    is_active: Mapped[bool] = mapped_column(default=True)
 
     products: Mapped[list['Product']] = relationship(
         back_populates='category', lazy='selectin'
@@ -78,25 +83,23 @@ class Category(Base):
 
 class Product(Base):
     __tablename__ = 'product'
-    __mapper_args__ = (
-        UniqueConstraint('category_id', 'name',
-                         name='uq_product_category_id_name')
+    __table_args__ = (
+        Index('uq_product_category_id_name_active', 'category_id', 'name',
+              unique=True,
+              postgresql_where=text('is_active IS TRUE')),
     )
 
     id = mapped_column(Integer, primary_key=True)
-    category_id = mapped_column(Integer,
-                                ForeignKey('category.id', ondelete='SET NULL'),
-                                nullable=True)
+    category_id = mapped_column(Integer, ForeignKey('category.id'),
+                                nullable=False)
     name: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str | None]
     link: Mapped[str | None]
     price: Mapped[int | None]
-    discount: Mapped[int | None]
-    stock: Mapped[int | None]
     unit: Mapped[str | None]
-    step: Mapped[float | None]
-    show_stok: Mapped[bool | None]
-    tag: Mapped[str | None]
+    step: Mapped[float | None] = mapped_column(default=1)
+    in_stock: Mapped[bool] = mapped_column(default=True)
+    is_active: Mapped[bool] = mapped_column(default=True)
 
     category: Mapped['Category'] = relationship(
         back_populates='products'
@@ -108,7 +111,7 @@ class Product(Base):
     def __repr__(self):
         return f"Product(id={self.id}, category_id={self.category_id}, " \
                f"name={self.name}, price={self.price}, " \
-               f"stock={self.stock}, unit={self.unit})"
+               f"stock_in={self.stock_in}, unit={self.unit})"
 
 
 class Order(Base):
@@ -121,11 +124,10 @@ class Order(Base):
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(
         Date,
-        server_default=func.current_date(),
-        unique=True)
+        server_default=func.current_date())
 
     address: Mapped['Address'] = relationship(
-        back_populates='customer_orders'
+        back_populates='orders'
     )
 
     sales: Mapped[list['Sale']] = relationship(
@@ -133,15 +135,15 @@ class Order(Base):
     )
 
     def __repr__(self):
-        return f"Order(id={self.id}, address_id={self.addres_id} " \
+        return f"Order(id={self.id}, address_id={self.address_id} " \
                f"comment={self.comment}, status={self.status})"
 
 
 class Sale(Base):
     __tablename__ = 'sale'
-    __mapper_args__ = (
+    __table_args__ = (
         UniqueConstraint('сustomer_order_id', 'product_id',
-                         name='uq_sale_сustomer_order_id_product_id')
+                         name='uq_sale_сustomer_order_id_product_id'),
     )
 
     id = mapped_column(Integer, primary_key=True)
@@ -149,8 +151,7 @@ class Sale(Base):
                                       nullable=False)
     product_id = mapped_column(Integer, ForeignKey('product.id'),
                                nullable=False)
-    amount: Mapped[int]
-    cost: Mapped[int]
+    amount: Mapped[float]
 
     customer_order: Mapped['Order'] = relationship(
         back_populates='sales'
@@ -160,8 +161,8 @@ class Sale(Base):
     )
 
     def __repr__(self):
-        return f"Sale(id={self.id}, order_id={self.order_id}, " \
-               f"product_id={self.product_id}, amount={self.amount})"
+        return f"Sale(id={self.id}, сust_order_id={self.сustomer_order_id}," \
+               f"product_id={self.product_id}, amount={self.amount}"
 
 
 class Setting(Base):

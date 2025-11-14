@@ -2,10 +2,10 @@ from aiogram.fsm.state import State, StatesGroup
 
 
 class FSM_Category(StatesGroup):
+
     showcase = State()
     widget = State()
     name = State()
-    discount = State()
     link = State()
     description = State()
     delete = State()
@@ -13,12 +13,36 @@ class FSM_Category(StatesGroup):
 
 
 class FSM_Product(StatesGroup):
+
+    widget = State()
+    edit = State()
+    delete = State()
+    owerview = State()
+    view = State()
     name = State()
     description = State()
     link = State()
     price = State()
-    stock = State()
     unit = State()
     step = State()
-    show_stok = State()
-    tag = State()
+    in_stock = State()
+
+
+class FSM_User_Shopping(StatesGroup):
+
+    showcase = State()
+    category = State()
+    product = State()
+
+
+class FSM_User_Setting(StatesGroup):
+
+    main = State()
+    addresses = State()
+    delete_address = State()
+    add_address = State()
+    edit_address = State()
+    profile = State()
+    edit_name = State()
+    edit_phone = State()
+    add_edit_address = State()

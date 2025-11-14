@@ -6,10 +6,22 @@ class Role(str, Enum):
     USER = 'user'
 
 
+class Entity(str, Enum):
+    PRODUCT = 'product'
+    CATEGORY = 'category'
+    BASKET = 'basket'
+    CAROUSEL = 'carousel'
+    U_SETTING = 'user_setting'
+
+
 class Window(str, Enum):
     START = 'start'
     SHOWCASE = 'showcase'
     CATEGORY = 'category'
+    WIDGET = 'widget'
+    PRODUCT = 'product'
+    BASKET = 'basket'
+    U_SETTING = 'user_setting'
 
 
 class Table(str, Enum):

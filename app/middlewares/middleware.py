@@ -63,8 +63,16 @@ class SessionMiddleware(BaseMiddleware):
                 result = await handler(event, data)
             except Exception as e:
                 print(str(e),
-                      'middleware exit, no block err, here we are logging')
-                result = e.telegram_message
+                      ' middleware exit, no block err, here we are logging')
+                if hasattr(e, 'telegram_message'):
+                    state = data.get('state')
+                    event = e.telegram_message
+                    msg_id = event.message_id
+                    chat_id = event.chat.id
+                    await state.update_data(msg={'msg_id': msg_id,
+                                                 'chat_id': chat_id})
+
+                raise e
 
         return result
 

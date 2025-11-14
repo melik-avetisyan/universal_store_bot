@@ -4,7 +4,7 @@ from aiogram.exceptions import TelegramBadRequest
 
 class TailCutter:
 
-    def __init__(self, bot: Bot, msg_id, chat_id):
+    def __init__(self, bot: Bot, msg_id: int, chat_id: int):
         self.bot = bot
         self.msg_id = msg_id
         self.chat_id = chat_id
@@ -21,7 +21,8 @@ class TailCutter:
                     reply_markup=None
                 )
             except TelegramBadRequest as e:
-                print(e)
+
+                print('logging TelegramBadRequest', e)
 
 
 async def plug():

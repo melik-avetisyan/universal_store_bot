@@ -6,11 +6,10 @@ from aiogram.fsm.context import FSMContext
 from app.middlewares.functions import TailCutter
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
-from app.handlers.admin_showcase import Role, Table, Window
-from asyncpg.exceptions import UniqueViolationError
+from app.handlers.admin_category import Role, Table, Window
 from sqlalchemy.exc import (
-    SQLAlchemyError, DatabaseError, OperationalError,
-    IntegrityError, TimeoutError, StatementError
+    OperationalError,
+    TimeoutError
 )
 router = Router()
 
@@ -19,6 +18,9 @@ router = Router()
 async def cmd_start_processing(message: Message, formater: Formater,
                                state: FSMContext, dbp: DataBaseProcessing,
                                tail_cutter: TailCutter):
+
+    log_state = await state.get_data()
+    print('start cmd_start/restart/change_role', log_state)
 
     if message.text in ('/start', '/restart'):
 
@@ -47,7 +49,7 @@ async def cmd_start_processing(message: Message, formater: Formater,
     if message.text.startswith('/change_role'):
 
         try:
-            user_role = await dbp.change_role(message.from_user.id)
+            user_role = await dbp.switch_role(message.from_user.id)
 
         except (TimeoutError, OperationalError) as e:
             print(str(e),
@@ -68,12 +70,13 @@ async def cmd_start_processing(message: Message, formater: Formater,
 
     if user_role == Role.ADMIN:
 
-        text = formater.lexicon.man[Window.START]
+        text = formater.lexicon.man[Role.ADMIN][Window.START]
         link = None
     else:
-        window_object = await dbp.get_one(table=Table.SETTING, name='start')
+        window_object = await dbp.get_instance(table=Table.SETTING,
+                                               name='start')
         text, link = formater.user_setting_text(instance=window_object,
-                                                about=Window.START)
+                                                window=Window.START)
 
     await tail_cutter()
 
@@ -86,6 +89,8 @@ async def cmd_start_processing(message: Message, formater: Formater,
                                    reply_markup=keyboard)
 
     await state.clear()
+    log_state = await state.get_data()
+    print('out cmd_start/restart/change_role', log_state)
     return msg
 
 
@@ -93,17 +98,21 @@ async def cmd_start_processing(message: Message, formater: Formater,
 async def to_main(callback: CallbackQuery, state: FSMContext,
                   formater: Formater, dbp: DataBaseProcessing):
 
-    user_role = await dbp.get_one(table=Table.USER, target_field='role',
-                                  tg_id=callback.from_user.id)
+    log_state = await state.get_data()
+    print('start to main', log_state)
+    user_role = await dbp.get_instance(table=Table.USER, target_field='role',
+                                       tg_id=callback.from_user.id)
     keyboard = formater.common_keyboard(default_keyboard=user_role)
 
     if user_role == Role.ADMIN:
-        text = formater.lexicon.man[Window.START]
+        text = formater.lexicon.man[Role.ADMIN][Window.START]
         link = None
+        await state.clear()
     else:
-        window_object = await dbp.get_one(table=Table.SETTING, name='start')
+        window_object = await dbp.get_instance(table=Table.SETTING,
+                                               name='start')
         text, link = formater.user_setting_text(instance=window_object,
-                                                about=Window.START)
+                                                window=Window.START)
 
     await callback.message.delete()
 
@@ -114,15 +123,24 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
     else:
         msg = await callback.message.answer(text=text,
                                             reply_markup=keyboard)
-
-    await state.clear()
+    await state.set_state(state=None)
+    log_state = await state.get_data()
+    print('end to main', log_state)
     return msg
 
 
 @router.message(Command('test'))
 async def testing(message: Message, dbp: DataBaseProcessing,
-                  formater: Formater):
+                  formater: Formater, tail_cutter: TailCutter):
 
-    res1 = await dbp.recording(table=Table.USER, tg_id=4444)
-    res2 = await dbp.recording(table=Table.ADDRESS, user_id=1, address='blabla')
-    print(res1, res2)
+    try:
+        raise Exception('hello form testing')
+
+    except Exception as e:
+        print(str(e),
+              ' hello from handlers.commands.testing')
+
+        await tail_cutter()
+        msg = await message.answer(text=formater.lexicon.base['base_err'])
+        e.telegram_message = msg
+        raise e

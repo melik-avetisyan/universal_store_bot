@@ -2,9 +2,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from aiogram import Bot, Dispatcher
-from aiogram.client.default import DefaultBotProperties
 from aiogram.fsm.storage.redis import RedisStorage
-from aiogram.enums import ParseMode
 
 from config.config import Config
 from app.db.connection import get_connection
@@ -13,9 +11,11 @@ from app.middlewares.middleware import (FormaterMiddleware,
                                         SessionMiddleware,
                                         CutterMiddleWare,
                                         )
-from app.handlers import (admin_showcase,
+from app.handlers import (admin_category,
+                          admin_product,
+                          commands,
                           user_shopping,
-                          commands)
+                          user_setting)
 
 
 async def main(config: Config):
@@ -23,8 +23,7 @@ async def main(config: Config):
     redis = Redis(host=config.redis.host)
     storage = RedisStorage(redis=redis)
 
-    bot = Bot(token=config.tgbot.token,
-              default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    bot = Bot(token=config.tgbot.token)
     dp = Dispatcher(storage=storage)
 
     # dp.update.middleware(TestMiddleware())
@@ -33,8 +32,10 @@ async def main(config: Config):
     dp.update.middleware(SessionMiddleware())
 
     dp.include_router(commands.router)
-    dp.include_router(admin_showcase.router)
+    dp.include_router(admin_category.router)
+    dp.include_router(admin_product.router)
     dp.include_router(user_shopping.router)
+    dp.include_router(user_setting.router)
 
     SessionFabric: async_sessionmaker[AsyncSession] = (
                                             await get_connection(config))
