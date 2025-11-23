@@ -80,15 +80,13 @@ async def profile_owerview(callback: CallbackQuery, state: FSMContext,
     return msg
 
 
-@router.callback_query(StateFilter(FSM_User_Setting.profile,
-                                   FSM_User_Setting.edit_name,
-                                   FSM_User_Setting.edit_phone))
+@router.callback_query(FSM_User_Setting.profile)
 async def profile_reaction(callback: CallbackQuery, state: FSMContext,
                            formater: Formater):
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
-    print('out profile_reaction', log_state_data, log_state_state)
+    print('start profile_reaction', log_state_data, log_state_state)
 
     field = callback.data
     text = formater.lexicon.user_setting['input'][field]
@@ -111,8 +109,8 @@ async def profile_reaction(callback: CallbackQuery, state: FSMContext,
                 ProfileInputValidation())
 async def profile_input_processing(message: Message, dbp: DataBaseProcessing,
                                    formater: Formater, state: FSMContext,
-                                   field: dict[str, str],
-                                   tail_cutter: TailCutter):
+                                   tail_cutter: TailCutter,
+                                   field: list[str]):
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -161,7 +159,6 @@ async def addresses_owerview(callback: CallbackQuery, formater: Formater,
     state_data = await state.get_data()
     user_id = state_data['user_id']
     addresses = await dbp.get_keyboard(table=Table.ADDRESS,
-                                       custom_columns=['name'],
                                        user_id=user_id,
                                        is_active=True)
 
@@ -324,7 +321,7 @@ async def add_address_reaction(callback: CallbackQuery, formater: Formater,
 async def address_input_processing(message: Message, dbp: DataBaseProcessing,
                                    formater: Formater, state: FSMContext,
                                    tail_cutter: TailCutter,
-                                   field: dict[str: str]):
+                                   field: list[str]):
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -372,7 +369,6 @@ async def address_input_processing(message: Message, dbp: DataBaseProcessing,
         raise e
 
     addresses = await dbp.get_keyboard(table=Table.ADDRESS,
-                                       custom_columns=['name'],
                                        user_id=user_id,
                                        is_active=True)
 

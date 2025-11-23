@@ -7,7 +7,7 @@ from app.middlewares.functions import TailCutter
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.enums.enums import Table, Role, Window, Entity
-from app.filters.filters import UserRoleFilter, ProductInputValidation
+from app.filters.filters import RoleFilter, ProductInputValidation
 from app.fsm.fsm import FSM_Category, FSM_Product
 from sqlalchemy.exc import (
     OperationalError, IntegrityError, TimeoutError
@@ -15,8 +15,8 @@ from sqlalchemy.exc import (
 
 
 router = Router()
-router.message.filter(UserRoleFilter(Role.ADMIN))
-router.callback_query.filter(UserRoleFilter(Role.ADMIN))
+router.message.filter(RoleFilter(Role.ADMIN))
+router.callback_query.filter(RoleFilter(Role.ADMIN))
 
 
 @router.callback_query(FSM_Category.showcase)
@@ -395,7 +395,7 @@ async def del_product_field(callback: CallbackQuery, formater: Formater,
                 ProductInputValidation())
 async def input_processing(message: Message, formater: Formater,
                            tail_cutter: TailCutter, state: FSMContext,
-                           field: dict[str, str | float | int]):
+                           field: tuple[str, str | float | int]):
 
     log_state = await state.get_data()
     print('start product input_processing admin', log_state)
@@ -488,7 +488,8 @@ async def view_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     keyboard = formater.carousel_kb(amount=0.0,
                                     unit=product['unit'],
                                     current_index=current_index,
-                                    length=len(identity_map))
+                                    length=len(identity_map),
+                                    last_button='back')
 
     link = product.get('link')
 
@@ -577,7 +578,8 @@ async def view_reactions(callback: CallbackQuery, dbp: DataBaseProcessing,
     keyboard = formater.carousel_kb(amount=basket.get(current_id_str, 0.0),
                                     unit=product['unit'],
                                     current_index=current_index,
-                                    length=len(identity_map))
+                                    length=len(identity_map),
+                                    last_button='back')
 
     link = product.get('link')
 

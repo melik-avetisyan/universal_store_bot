@@ -15,7 +15,8 @@ from app.handlers import (admin_category,
                           admin_product,
                           commands,
                           user_shopping,
-                          user_setting)
+                          user_setting,
+                          user_basket)
 
 
 async def main(config: Config):
@@ -36,6 +37,7 @@ async def main(config: Config):
     dp.include_router(admin_product.router)
     dp.include_router(user_shopping.router)
     dp.include_router(user_setting.router)
+    dp.include_router(user_basket.router)
 
     SessionFabric: async_sessionmaker[AsyncSession] = (
                                             await get_connection(config))

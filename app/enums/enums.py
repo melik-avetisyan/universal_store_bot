@@ -36,3 +36,11 @@ class Table(str, Enum):
 
 class Settings(str, Enum):
     pass
+
+
+class Status(str, Enum):
+    NEW = 'new'
+    ACCEPT = 'accept'
+    CANCELED_ADM = 'canceled_adm'
+    CANCELED_USER = 'canceled_user'
+    DELIVERED = 'delivered'

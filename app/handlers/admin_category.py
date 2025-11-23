@@ -8,7 +8,7 @@ from app.middlewares.functions import TailCutter
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.enums.enums import Table, Role, Window, Entity
-from app.filters.filters import UserRoleFilter, CategoryInputValidation
+from app.filters.filters import RoleFilter, CategoryInputValidation
 from app.fsm.fsm import FSM_Category, FSM_Product
 from sqlalchemy.exc import (
     OperationalError, IntegrityError, TimeoutError
@@ -16,8 +16,8 @@ from sqlalchemy.exc import (
 
 
 router = Router()
-router.message.filter(UserRoleFilter(Role.ADMIN))
-router.callback_query.filter(UserRoleFilter(Role.ADMIN))
+router.message.filter(RoleFilter(Role.ADMIN))
+router.callback_query.filter(RoleFilter(Role.ADMIN))
 
 
 @router.callback_query(StateFilter(default_state,
@@ -263,7 +263,7 @@ async def del_category_field(callback: CallbackQuery, state: FSMContext,
                 CategoryInputValidation())
 async def input_processing(message: Message, formater: Formater,
                            state: FSMContext, tail_cutter: TailCutter,
-                           field: list[str, str | int]):
+                           field: list[str]):
 
     log_state = await state.get_data()
     print('start category input_processing admin', log_state)

@@ -19,11 +19,12 @@ router = Router()
 @router.callback_query(StateFilter(default_state,
                                    FSM_User_Shopping.category),
                        F.data.in_(['showcase', 'back']))
-async def showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
-                   formater: Formater, state: FSMContext):
+async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
+                        formater: Formater, state: FSMContext):
 
-    log_state = await state.get_data()
-    print('start user showcase', log_state)
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('start user_showcase', log_state_data, log_state_state)
 
     state_data = await state.get_data()
 
@@ -54,8 +55,11 @@ async def showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.clear()
     await state.update_data(basket={**basket})
     await state.set_state(FSM_User_Shopping.showcase)
-    log_state = await state.get_data()
-    print('out user showcase', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('out user_showcase', log_state_data, log_state_state)
+
     return msg
 
 
@@ -150,7 +154,8 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     keyboard = formater.carousel_kb(amount=current_amount,
                                     unit=product['unit'],
                                     current_index=current_index,
-                                    length=len(identity_map))
+                                    length=len(identity_map),
+                                    last_button='back')
     if link:
         msg = await callback.message.answer_photo(caption=text,
                                                   photo=link,
@@ -167,12 +172,13 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     return msg
 
 
-@router.callback_query(FSM_User_Shopping.product)
+@router.callback_query(FSM_User_Shopping.product, F.data != 'to_basket')
 async def product_reaction(callback: CallbackQuery, formater: Formater,
                            dbp: DataBaseProcessing, state: FSMContext):
 
-    log_state = await state.get_data()
-    print('start user product_reaction', log_state)
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('start user product_reaction', log_state_data, log_state_state)
 
     if callback.data in ('product_counter', 'amount'):
         await callback.answer()
@@ -212,7 +218,8 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
             if not position:
                 name = product['name']
                 price = product['price']
-                position = [0.0, name, price]
+                unit = product['unit']
+                position = [0.0, name, price, unit]
 
             if callback.data == 'plus':
 
@@ -222,15 +229,14 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
             else:
 
                 position[0] = max(position[0] - product['step'], 0.0)
-                basket[current_id] = position
+                basket[current_id_str] = position
 
         else:
             await callback.answer(text=formater.lexicon.base['stock_alert'],
                                   show_alert=True)
             return
 
-    basket = {key: value for key, value in basket.items()
-              if value[0] > 0}
+    basket = {key: value for key, value in basket.items() if value[0] > 0}
 
     text = formater.to_text(data=product, template=Entity.PRODUCT,
                             role=Role.USER)
@@ -241,7 +247,8 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
     keyboard = formater.carousel_kb(amount=current_amount,
                                     unit=product['unit'],
                                     current_index=current_index,
-                                    length=len(identity_map))
+                                    length=len(identity_map),
+                                    last_button='back')
 
     link = product.get('link')
 
@@ -254,6 +261,9 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
     await callback.message.delete()
     await state.update_data(carousel={**carousel}, basket={**basket})
-    log_state = await state.get_data()
-    print('out user product_reaction', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('start user product_reaction', log_state_data, log_state_state)
+
     return msg

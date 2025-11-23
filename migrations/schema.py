@@ -31,6 +31,10 @@ class User(Base):
         back_populates='user', lazy='selectin'
     )
 
+    orders: Mapped[list['Order']] = relationship(
+        back_populates='user', lazy='selectin'
+    )
+
     def __repr__(self):
         return f"User(id={self.id}, tg_id={self.tg_id}, " \
                f"phone={self.phone} " \
@@ -120,6 +124,8 @@ class Order(Base):
     id = mapped_column(Integer, primary_key=True)
     address_id = mapped_column(Integer, ForeignKey('address.id'),
                                nullable=False)
+    user_id = mapped_column(Integer, ForeignKey('user_account.id'),
+                            nullable=False)
     comment: Mapped[str]
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(
@@ -130,13 +136,18 @@ class Order(Base):
         back_populates='orders'
     )
 
+    user: Mapped['User'] = relationship(
+        back_populates='orders'
+    )
+
     sales: Mapped[list['Sale']] = relationship(
         back_populates='customer_order', lazy='selectin'
     )
 
     def __repr__(self):
         return f"Order(id={self.id}, address_id={self.address_id} " \
-               f"comment={self.comment}, status={self.status})"
+               f"comment={self.comment}, status={self.status}, " \
+               f"created_at={self.created_at})"
 
 
 class Sale(Base):
@@ -172,6 +183,13 @@ class Setting(Base):
     name: Mapped[str] = mapped_column(unique=True, nullable=False)
     description: Mapped[str] = mapped_column(nullable=False)
     link: Mapped[str]
+
+
+class Admin(Base):
+    __tablename__ = 'admin_accounts'
+
+    id = mapped_column(Integer, primary_key=True)
+    tg_id = Mapped[BigInteger]
 
 
 async def prepare_db(config):

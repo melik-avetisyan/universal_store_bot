@@ -98,10 +98,12 @@ async def cmd_start_processing(message: Message, formater: Formater,
 async def to_main(callback: CallbackQuery, state: FSMContext,
                   formater: Formater, dbp: DataBaseProcessing):
 
-    log_state = await state.get_data()
-    print('start to main', log_state)
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('start to main', log_state_data, log_state_state)
     user_role = await dbp.get_instance(table=Table.USER, target_field='role',
                                        tg_id=callback.from_user.id)
+
     keyboard = formater.common_keyboard(default_keyboard=user_role)
 
     if user_role == Role.ADMIN:
@@ -124,8 +126,9 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
         msg = await callback.message.answer(text=text,
                                             reply_markup=keyboard)
     await state.set_state(state=None)
-    log_state = await state.get_data()
-    print('end to main', log_state)
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('out to main', log_state_data, log_state_state)
     return msg
 
 

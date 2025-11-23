@@ -46,3 +46,15 @@ class FSM_User_Setting(StatesGroup):
     edit_name = State()
     edit_phone = State()
     add_edit_address = State()
+
+
+class FSM_Basket(StatesGroup):
+
+    owerview = State()
+    edit_choose = State()
+    edit_carousel = State()
+    comment_add = State()
+    registration_name = State()
+    registration_phone = State()
+    registration_address = State()
+    choose_address = State()

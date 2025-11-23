@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 #  func, cast
 from migrations.schema import (User, Category, Product, Address,
-                               Sale, Order, Setting)
+                               Sale, Order, Setting, Admin)
 from app.enums.enums import Table, Role
 
 
@@ -21,7 +21,8 @@ class DataBaseAbstract(ABC):
         'address': Address,
         'sale': Sale,
         'order': Order,
-        'setting': Setting
+        'setting': Setting,
+        'admin': Admin
     }
 
     def __init__(self, session: AsyncSession):
@@ -105,6 +106,29 @@ class DataBaseAbstract(ABC):
             await self.session.commit()
             self.session.expunge(instance)
             return instance
+
+        except Exception as e:
+            print('hello form add one', str(e))
+            await self.session.rollback()
+            raise
+
+    async def add_many(self, table: str,
+                       data: list[dict[str, int | float]] = None,
+                       instances: list[DeclarativeBase] = None):
+
+        try:
+            table = self.tables[table]
+
+            if data:
+                for inst in data:
+                    instance = table(**inst)
+                    self.session.add(instance)
+
+            else:
+                self.session.add_all(*instances)
+
+            await self.session.commit()
+            self.session.expunge(instance)
 
         except Exception as e:
             print('hello form add one', str(e))
@@ -197,10 +221,24 @@ class DataBaseProcessing(DataBaseAbstract):
                                  table: str,
                                  id: int,
                                  target_field: str,
-                                 new_value: str | int | None):
+                                 new_value: str | int | None,
+                                 instance: DeclarativeBase = None):
 
-        isinstance = await self._get_one(table=table, id=id)
-        setattr(isinstance, target_field, new_value)
-        isinstance = await self.add_one(instance=isinstance)
+        if not instance:
+            instance = await self._get_one(table=table, id=id)
+        setattr(instance, target_field, new_value)
+        instance = await self.add_one(instance=instance)
 
-        return isinstance
+        return instance
+
+    async def get_admins(self) -> list[int]:
+
+        '''возвращает tg_id администраторов'''
+
+    async def get_active_orders(self, user_id: int):
+
+        order = self.tables['order']
+        user = self.tables['user']
+        address = self.tables['address']
+
+        stmt = select(order.id, order.status, )

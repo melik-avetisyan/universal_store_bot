@@ -4,12 +4,15 @@ from aiogram.fsm.context import FSMContext
 
 from app.enums.enums import Role, Table
 from app.db.processing import DataBaseProcessing
-from app.fsm.fsm import (FSM_Category, FSM_Product, FSM_User_Setting)
+from app.fsm.fsm import (FSM_Category,
+                         FSM_Product,
+                         FSM_User_Setting,
+                         FSM_Basket)
 
 
-class UserRoleFilter(BaseFilter):
+class RoleFilter(BaseFilter):
 
-    def __init__(self, user_role: Role):
+    def __init__(self, user_role: Role) -> bool:
         self.user_role = user_role
 
     async def __call__(self, event: CallbackQuery | Message,
@@ -23,7 +26,8 @@ class UserRoleFilter(BaseFilter):
 
 class CategoryInputValidation(BaseFilter):
 
-    async def __call__(self, event: Message, state: FSMContext):
+    async def __call__(self, event: Message, state: FSMContext
+                       ) -> list[str]:
 
         state_from_message = await state.get_state()
 
@@ -45,7 +49,8 @@ class CategoryInputValidation(BaseFilter):
 
 class ProductInputValidation(BaseFilter):
 
-    async def __call__(self, event: Message, state: FSMContext):
+    async def __call__(self, event: Message, state: FSMContext
+                       ) -> tuple[str, int | float | str]:
 
         state_from_message = await state.get_state()
 
@@ -66,9 +71,11 @@ class ProductInputValidation(BaseFilter):
             return {'field': ['price', int(event.text)]}
 
         elif state_from_message == FSM_Product.step:
+
             try:
                 step = float(event.text)
                 return {'field': ['step', step]}
+
             except ValueError:
                 return False
 
@@ -78,21 +85,29 @@ class ProductInputValidation(BaseFilter):
 
 class ProfileInputValidation(BaseFilter):
 
-    async def __call__(self, event: Message, state: FSMContext):
+    async def __call__(self, event: Message, state: FSMContext
+                       ) -> list[str]:
 
         user_state = await state.get_state()
 
-        if user_state == FSM_User_Setting.edit_name and event.text:
+        if user_state in (FSM_User_Setting.edit_name,
+                          FSM_Basket.registration_name) and event.text:
 
             return {'field': ['name', event.text[:100]]}
 
         elif (user_state in (FSM_User_Setting.add_address,
-                             FSM_User_Setting.add_edit_address)
+                             FSM_User_Setting.add_edit_address,
+                             FSM_Basket.registration_address)
               and event.text):
 
             return {'field': ['add_address', event.text[:500]]}
 
-        elif user_state == FSM_User_Setting.edit_phone and event.text:
+        elif user_state == FSM_Basket.comment_add and event.text:
+
+            return {'field': ['comment', event.text[:350]]}
+
+        elif user_state in (FSM_User_Setting.edit_phone,
+                            FSM_Basket.registration_phone) and event.text:
 
             numbers = [item for item in event.text if item.isdigit()]
 

@@ -3,7 +3,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from sqlalchemy import Row
 from sqlalchemy.orm import DeclarativeBase
 from typing import Any
-from app.enums.enums import Role, Window, Entity
+from app.enums.enums import Role, Entity
 from app.lexicon.lexicon import Lexicon
 
 
@@ -175,7 +175,8 @@ class Formater:
                     amount: int,
                     unit: str,
                     current_index: int,
-                    length: int) -> InlineKeyboardMarkup:
+                    length: int,
+                    last_button: str = None) -> InlineKeyboardMarkup:
 
         product_counter = f'{current_index+1}/{length}'
         product_amount = f'{round(amount, 2)} {unit}'
@@ -186,19 +187,42 @@ class Formater:
 
         keyboard = self.common_keyboard(dyncamic_keyboard=carousel_dict,
                                         dict_width=3,
-                                        last_button='back')
+                                        last_button=last_button)
 
         return keyboard
 
     def show_basket(self,
                     basket: dict[str, tuple[float, str, int]],
-                    verbose: bool = False) -> str:
+                    verbose: bool = False,
+                    order: bool = False) -> str:
 
-        result = f'\n{self.lexicon.basket['basket']}'
+        result = ''
+
+        if verbose:
+
+            if not order:
+                result += f'{self.lexicon.basket['basket']}\n\n'
+
+            for position in basket.values():
+                amount = round(position[0], 1)
+                name = position[1]
+                price = position[2]
+                unit = position[3]
+                summa = int(amount*price)
+
+                result += (f'{self.lexicon.basket['tag']} '
+                           f'{name} {price}{self.lexicon.basket['rub']}'
+                           f'{self.lexicon.basket['slash']}{unit} '
+                           f'{self.lexicon.basket['per']} {amount}{unit} '
+                           f'{self.lexicon.basket['equal']} {str(summa)} \n\n')
+
+        result += (f'\n{self.lexicon.basket['basket']}' if not verbose else
+                   self.lexicon.basket['total'])
 
         amount = len(basket)
         total_money = sum([row[0]*row[2] for row in basket.values()], 0)
         total_money = int(total_money)
+
         match amount:
             case quantity if quantity == 0 or quantity >= 5:
                 result += f'{str(quantity)} {self.lexicon.basket['0_5_pos']}'
@@ -209,15 +233,6 @@ class Formater:
 
         result += f'{str(total_money)}{self.lexicon.basket['rub']}'
 
-        if verbose:
-
-            for position in basket.values():
-                summa = int(position[0]*position[2])
-                result += f'{self.lexicon.basket['tag']} ' \
-                          f'{position[1]} {self.lexicon.basket['per']} ' \
-                          f'{position[2]} {self.lexicon.basket['equal']} ' \
-                          f'{str(summa)}'
-
         return result
 
     def show_addresses(self, data: list[Row[Any]]) -> str:
@@ -226,6 +241,22 @@ class Formater:
         tag = self.lexicon.base['address']
 
         for row in data:
-            result += tag+row[0]+'\n\n'
+            result += tag+row[1]+'\n\n'
 
         return result
+
+    def to_sale_table(self,
+                      basket: dict[int, list[float, str, int, str]],
+                      order_id: int
+                      ) -> list[dict[str, int | float]]:
+
+        sale_list = []
+
+        for key, value in basket.items():
+            position = {}
+            position['сustomer_order_id'] = order_id
+            position['product_id'] = int(key)
+            position['amount'] = value[0]
+            sale_list.append(position)
+
+        return sale_list
