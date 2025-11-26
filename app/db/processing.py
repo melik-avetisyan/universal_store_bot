@@ -1,8 +1,9 @@
 from abc import ABC
 from sqlalchemy import Row
+from datetime import datetime
 
 from typing import Any
-from sqlalchemy import select, delete, desc
+from sqlalchemy import select, delete, desc, or_
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -90,7 +91,7 @@ class DataBaseAbstract(ABC):
         return result
 
     async def add_one(self, table: str = None, instance=None,
-                      **data: dict[str, str | None | int]):
+                      **data: dict[str, str | None | int]) -> DeclarativeBase:
 
         try:
 
@@ -120,8 +121,8 @@ class DataBaseAbstract(ABC):
             table = self.tables[table]
 
             if data:
-                for inst in data:
-                    instance = table(**inst)
+                for row in data:
+                    instance = table(**row)
                     self.session.add(instance)
 
             else:
@@ -205,7 +206,7 @@ class DataBaseProcessing(DataBaseAbstract):
 
         return new_role
 
-    async def recording(self, table, **data):
+    async def recording(self, table: str, **data) -> DeclarativeBase:
 
         if table == Table.USER:
             instance = await self._get_one(table=table, **data)
@@ -235,10 +236,123 @@ class DataBaseProcessing(DataBaseAbstract):
 
         '''возвращает tg_id администраторов'''
 
-    async def get_active_orders(self, user_id: int):
+    async def get_order_or_user_active_orders(self,
+                                              tg_id: int = None,
+                                              order_id: int = None
+                                              ) -> list[Row[Any]]:
 
         order = self.tables['order']
         user = self.tables['user']
         address = self.tables['address']
 
-        stmt = select(order.id, order.status, )
+        stmt = (select(order.id, order.status, order.comment, address.name,
+                       order.created_at, user.tg_id, user.name, user.phone)
+                .select_from(order)
+                .join(address)
+                .join(user)
+                )
+
+        if tg_id:
+
+            stmt = (
+                stmt.where(user.tg_id == tg_id)
+                .where(or_(order.status == 'new', order.status == 'delivered'))
+                .order_by(order.id.desc())
+                )
+        else:
+            stmt = stmt.where(order.id == order_id)
+
+        async with self.session.begin():
+
+            rows = await self.session.execute(stmt)
+            result = rows.all()
+
+            if result:
+                self.session.expunge_all()
+
+        return result
+
+    async def get_basket(self, order_id: list[int]) -> list[Row[Any]]:
+
+        order = self.tables['order']
+        product = self.tables['product']
+        sale = self.tables['sale']
+
+        stmt = (select(sale.product_id, sale.amount, product.name,
+                       sale.cost, product.unit)
+                .select_from(order)
+                .join(sale)
+                .join(product)
+                .where(order.id == order_id)
+                )
+
+        async with self.session.begin():
+
+            rows = await self.session.execute(stmt)
+            result = rows.all()
+
+            if result:
+                self.session.expunge_all()
+
+        return result
+
+    async def get_order_ids(self,
+                            case: str = None,
+                            user_id: int = None,
+                            is_active: bool = None,
+                            ) -> list[Row[int, str, str]]:
+
+        cases = []
+        active = ['new', 'accept']
+        close = ['delivered', 'canceled_adm', 'canceled_user']
+        order = self.tables['order']
+
+        if user_id and is_active:
+            cases = active
+        elif user_id and not is_active:
+            cases = close
+
+        stmt = select(order.id)
+
+        if user_id:
+            condition = [getattr(order, 'status') == value for value in cases]
+            stmt = stmt.where(order.user_id == user_id)
+            stmt = stmt.where(or_(*condition))
+
+        else:
+
+            stmt = stmt.where(order.status == case)
+
+        stmt = stmt.order_by(order.id.desc())
+
+        async with self.session.begin():
+
+            rows = await self.session.scalars(stmt)
+            result = rows.all()
+
+            if result:
+                self.session.expunge_all()
+
+        return result
+
+    async def get_orders_kb(self, id_list: list[int]
+                            ) -> list[Row[int, datetime, str]]:
+
+        order = self.tables['order']
+        address = self.tables['address']
+
+        stmt = (select(order.id, order.created_at, address.name)
+                .join(address)
+                .where(order.id.in_(id_list))
+                .order_by(order.id.desc())
+                )
+
+        async with self.session.begin():
+
+            rows = await self.session.execute(stmt)
+            result = rows.all()
+
+            if result:
+                self.session.expunge_all()
+
+        return result

@@ -179,8 +179,11 @@ async def basket_input_processing(message: Message, dbp: DataBaseProcessing,
             user[field[0]] = field[1]
 
         elif field[0] == 'add_address':
-            await dbp.recording(table=Table.ADDRESS,
-                                user_id=user_id, name=field[1])
+            address_obj = await dbp.recording(table=Table.ADDRESS,
+                                              user_id=user_id, name=field[1])
+
+            address_id = getattr(address_obj, 'id')
+            await state.update_data(address_id=address_id)
         else:
             await state.update_data(comment=field[1])
 
@@ -473,6 +476,10 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
     state_data = await state.get_data()
     address_id = state_data.get('address_id')
     basket = state_data.get(Entity.BASKET)
+    tg_id = int(callback.from_user.id)
+    user_id = await dbp.get_instance(table=Table.USER,
+                                     target_field='id',
+                                     tg_id=tg_id)
 
     if not address_id:
         await callback.answer(text=formater.lexicon.basket['alert']['address'],
@@ -491,6 +498,7 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
     try:
         order = await dbp.recording(table=Table.ORDER,
                                     address_id=address_id,
+                                    user_id=user_id,
                                     comment=comment,
                                     status=Status.NEW.value)
 

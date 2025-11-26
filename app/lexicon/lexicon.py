@@ -5,14 +5,14 @@ class Lexicon:
         'admin': {
             'showcase': 'витрина',
             'mailing': 'рассылка',
-            'orders': 'заказы',
+            'admin_orders': 'заказы',
             'admin_setting': 'настройка',
         },
 
         'user': {
-            'showcase': 'витрина 🥩🌭🐑🍖🍔',
+            'showcase': 'витрина 🥩🍖🍔',
             'basket': 'корзина 🛒',
-            'orders': 'заказы 📦',
+            'user_orders': 'заказы 📦',
             'user_setting': 'настройки ⚙️'
         },
 
@@ -58,6 +58,24 @@ class Lexicon:
             'to_basket': 'в корзину'
         },
 
+        'order_widget': {
+
+            'user': {
+                'backward': '<<',
+                'page_counter': None,
+                'forward': '>>'
+            },
+
+            'admin': {
+                'backward': '<',
+                'page_counter': None,
+                'forward': '>',
+                'fast_backward': '<<<',
+                'middle': 'в середину',
+                'fast_forward': '>>>'
+            },
+        },
+
         'basket_control': {
             'send_order': 'отправить заказ',
             'edit': 'изменить количество',
@@ -89,6 +107,11 @@ class Lexicon:
             'edit_phone': 'изменить номер'
         },
 
+        'user_order': {
+            'cancel_order': 'отменить заказ',
+            'close_orders': 'завершенные заказы',
+            'to_main': 'в главное меню'
+        }
     }
 
     base = {
@@ -464,14 +487,14 @@ class Lexicon:
         'statuses': {'new': 'отправлен',
                      'accept': 'принят',
                      'delivered': 'доставлен',
-                     'canceled_adm': 'отменён',
-                     'canceled_user': 'отменён'},
+                     'canceled_adm': 'отменён магазином',
+                     'canceled_user': 'отменён покупателем'},
 
         'status':
-            'статус: ',
+            'статус: {order_status}',
 
-        'order':
-            'заказ #{order_id}',
+        'number':
+            '📦 заказ #{order_id}',
 
         'success':
             'заказ #{order_id} успешно создан, '
@@ -479,7 +502,7 @@ class Lexicon:
             ' во вкладке "заказы 📦"',
 
         'line':
-            '________________________\n',
+            '________________________\n\n',
 
         'strip':
             '------------------------\n',
@@ -491,4 +514,29 @@ class Lexicon:
         'address':
             '\n------------------------\n'
             'адрес:\n\n',
+
+        'active_orders':
+            'Ваши активные заказы:\n\n',
+
+        'cancel_choose':
+            'Выберите заказ для отмены:',
+
+        'no_active':
+            'Нет активных заказов',
+
+        'page':
+            'стр.',
+
+        'of':
+            'из',
+
+        'close_long':
+            'Нажмите на заказ чтобы увидеть подробности. '
+            'Кноки "<<" и ">>" перелистывают список заказов '
+            'на одну страницу вперёд или назад',
+
+        'close_short':
+            'Нажмите на заказ чтобы увидеть подробности.\n'
+
+
     }

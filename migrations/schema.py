@@ -163,7 +163,7 @@ class Sale(Base):
     product_id = mapped_column(Integer, ForeignKey('product.id'),
                                nullable=False)
     amount: Mapped[float]
-
+    cost: Mapped[int]
     customer_order: Mapped['Order'] = relationship(
         back_populates='sales'
     )

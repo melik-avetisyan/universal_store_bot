@@ -1,3 +1,4 @@
+from datetime import datetime
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from sqlalchemy import Row
@@ -17,14 +18,21 @@ class Formater:
                          default_kb: str = None,
                          last_button: str = None,
                          case: str = None,
+                         orders: bool = False
                          ) -> InlineKeyboardMarkup:
         if case:
             sticker = self.lexicon.base['stiker_case'][case]
         else:
             sticker = ''
 
-        dynamic_dict = {str(row[0]): f'{sticker} {row[1]}'
-                        for row in data}
+        if not orders:
+            dynamic_dict = {str(row[0]): f'{sticker} {row[1]}'
+                            for row in data}
+        else:
+            dynamic_dict = {str(row[0]):
+                            f'{sticker} #{row[0]}  '
+                            f'{row[1].strftime('%d.%m.%y')}  {row[2]}'
+                            for row in data}
 
         keyboard = self.common_keyboard(dyncamic_keyboard=dynamic_dict,
                                         default_keyboard=default_kb,
@@ -192,7 +200,7 @@ class Formater:
         return keyboard
 
     def show_basket(self,
-                    basket: dict[str, tuple[float, str, int]],
+                    basket: dict[str, tuple[float, str, int, str]],
                     verbose: bool = False,
                     order: bool = False) -> str:
 
@@ -202,19 +210,24 @@ class Formater:
 
             if not order:
                 result += f'{self.lexicon.basket['basket']}\n\n'
+            else:
+                result += '\n'
 
             for position in basket.values():
-                amount = round(position[0], 1)
-                name = position[1]
-                price = position[2]
-                unit = position[3]
-                summa = int(amount*price)
 
-                result += (f'{self.lexicon.basket['tag']} '
-                           f'{name} {price}{self.lexicon.basket['rub']}'
-                           f'{self.lexicon.basket['slash']}{unit} '
-                           f'{self.lexicon.basket['per']} {amount}{unit} '
-                           f'{self.lexicon.basket['equal']} {str(summa)} \n\n')
+                if position[0] > 0:
+                    amount = round(position[0], 1)
+                    name = position[1]
+                    price = position[2]
+                    unit = position[3]
+                    summa = int(amount*price)
+
+                    result += (f'{self.lexicon.basket['tag']} '
+                               f'{name} {price}{self.lexicon.basket['rub']}'
+                               f'{self.lexicon.basket['slash']}{unit} '
+                               f'{self.lexicon.basket['per']} {amount}{unit} '
+                               f'{self.lexicon.basket['equal']} '
+                               f'{str(summa)} \n\n')
 
         result += (f'\n{self.lexicon.basket['basket']}' if not verbose else
                    self.lexicon.basket['total'])
@@ -232,6 +245,9 @@ class Formater:
                 result += f'{str(quantity)} {self.lexicon.basket['1_pos']}'
 
         result += f'{str(total_money)}{self.lexicon.basket['rub']}'
+
+        if order:
+            result += f'\n{self.lexicon.user_order['line']}'
 
         return result
 
@@ -257,6 +273,82 @@ class Formater:
             position['сustomer_order_id'] = order_id
             position['product_id'] = int(key)
             position['amount'] = value[0]
+            position['cost'] = value[2]
             sale_list.append(position)
 
         return sale_list
+
+    def to_baskets(self,
+                   raw_baskets: list[list[Row[int, float, str, int, str]]]
+                   ) -> list[dict[str, float, str, int, str]]:
+
+        baskets = []
+
+        for row in raw_baskets:
+            basket = {}
+            for position in row:
+                key = str(position[0])
+                amount = position[1]
+                name = position[2]
+                cost = position[3]
+                unit = position[4]
+                basket[key] = [amount, name, cost, unit]
+
+            baskets.append(basket)
+
+        return baskets
+
+    def show_orders(self,
+                    orders: list[Row[Any]],
+                    baskets: list[dict[str, float, str, int, str]],
+                    show_user: bool = False
+                    ) -> str:
+
+        result = ''
+        for index, order in enumerate(orders):
+
+            if baskets[index]:
+
+                if show_user:
+                    user = f'\n{order[5]}\n{order[6]}\n{order[7]}\n\n'
+                else:
+                    user = ''
+
+                number = (self.lexicon.user_order['number']
+                          .format(order_id=order[0]))
+                status_value = self.lexicon.user_order['statuses'][order[1]]
+                status = (self.lexicon.user_order['status'].
+                          format(order_status=status_value))
+                address = order[3]
+                comment = order[2]
+                date = order[4].strftime('%d.%m.%y')
+
+                basket = self.show_basket(basket=baskets[index],
+                                          verbose=True, order=True)
+
+                result += (number + '\n' + date + '\n' + status + '\n\n'
+                           + address + '\n' + user + comment + '\n' + basket)
+
+        return result
+
+    def to_orders_dynamic_kb(self, data: list[Row[int, datetime, str]],
+                             page: int, book: int, case: str
+                             ) -> InlineKeyboardMarkup:
+
+        dynamic_dict = {str(row[0]):
+                        f' #{row[0]}  '
+                        f'{row[1].strftime('%d.%m.%y')}  {row[2]}'
+                        for row in data}
+
+        widget_dict = self.lexicon.keyboards['order_widget'][case]
+
+        page_str = self.lexicon.user_order['page']
+        of = self.lexicon.user_order['of']
+
+        widget_dict['page_counter'] = f'{page_str} {page} {of} {book}'
+
+        keyboard = self.common_keyboard(dyncamic_keyboard=widget_dict,
+                                        last_button='back',
+                                        dict_width=3, **dynamic_dict)
+
+        return keyboard

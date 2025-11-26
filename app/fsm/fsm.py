@@ -58,3 +58,11 @@ class FSM_Basket(StatesGroup):
     registration_phone = State()
     registration_address = State()
     choose_address = State()
+
+
+class FSM_User_Order(StatesGroup):
+
+    owerview = State()
+    cancel = State()
+    close = State()
+    show_order = State()

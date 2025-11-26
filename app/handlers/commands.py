@@ -136,14 +136,12 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
 async def testing(message: Message, dbp: DataBaseProcessing,
                   formater: Formater, tail_cutter: TailCutter):
 
-    try:
-        raise Exception('hello form testing')
+    statuses = ['new', 'accept', 'delivered', 'canceled_adm',
+                'canceled_user']
 
-    except Exception as e:
-        print(str(e),
-              ' hello from handlers.commands.testing')
-
-        await tail_cutter()
-        msg = await message.answer(text=formater.lexicon.base['base_err'])
-        e.telegram_message = msg
-        raise e
+    for i in range(100):
+        index = i % 5
+        status = statuses[index]
+        await dbp.recording(table=Table.ORDER, address_id=1,
+                            user_id=1, comment='testing',
+                            status=status)

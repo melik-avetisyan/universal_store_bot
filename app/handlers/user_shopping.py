@@ -223,12 +223,12 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
 
             if callback.data == 'plus':
 
-                position[0] = position[0] + product['step']
+                position[0] = round(position[0] + product['step'], 1)
                 basket[current_id_str] = position
 
             else:
 
-                position[0] = max(position[0] - product['step'], 0.0)
+                position[0] = round(max(position[0] - product['step'], 0.0), 1)
                 basket[current_id_str] = position
 
         else:
