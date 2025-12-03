@@ -8,7 +8,7 @@ from aiogram.fsm.state import default_state
 
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
-from app.enums.enums import Table, Role, Status
+from app.enums.enums import Table, Role, Status, Window
 from app.fsm.fsm import FSM_User_Order
 # from sqlalchemy.exc import (
 #     OperationalError,
@@ -37,12 +37,13 @@ async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
     order_ids = [row[0] for row in orders]
 
     raw_baskets = [await dbp.get_basket(order) for order in order_ids]
-    baskets = formater.to_baskets(raw_baskets)
+    baskets = formater.to_basket(raw_baskets)
 
     text = formater.lexicon.user_order['active_orders']
     text += formater.show_orders(orders=orders,
                                  baskets=baskets,
                                  show_user=False)
+    text += formater.lexicon.man[Role.USER][Window.ORDER]
 
     keyboard = formater.common_keyboard(default_keyboard='user_order')
 
@@ -89,8 +90,9 @@ async def cancel_processing(callback: CallbackQuery, formater: Formater,
 
         orders = await dbp.get_orders_kb(id_list=order_ids)
 
-        keyboard = formater.dynamic_keyboard(data=orders, case='delete',
-                                             last_button='back', orders=True)
+        keyboard = formater.to_orders_dynamic_kb(data=orders, case=Role.USER,
+                                                 widget=False,
+                                                 sticker='delete')
 
         text = formater.lexicon.user_order['cancel_choose']
     else:
@@ -126,23 +128,24 @@ async def show_close_prepare(callback: CallbackQuery,
 
     if len(order_ids) > 10:
 
-        step = 10
+        step = formater.lexicon.user_order['orders_on_page']
         page = state_data.get('page', 1)
         low_page = page-1
         book = ceil(len(order_ids)/10)
-        await state.update_data(page=1, book=book, order_ids=order_ids)
+        await state.update_data(page=page, book=book, order_ids=order_ids)
 
         order_slice = order_ids[step*low_page:step*page]
         raw_keyboard = await dbp.get_orders_kb(id_list=order_slice)
         keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard, page=page,
                                                  book=book, case=Role.USER)
-        text = formater.lexicon.user_order['close_long']
+        text = formater.lexicon.man[Role.USER][Window.ORDER_LIST]
 
     else:
 
         raw_keyboard = await dbp.get_orders_kb(id_list=order_ids)
-        keyboard = formater.dynamic_keyboard(data=raw_keyboard, orders=True,
-                                             last_button='back')
+        keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard,
+                                                 case=Role.USER,
+                                                 widget=False)
         text = formater.lexicon.user_order['close_short']
 
     await callback.message.delete()
@@ -156,7 +159,7 @@ async def show_close_prepare(callback: CallbackQuery,
     return msg
 
 
-@router.callback_query(FSM_User_Order.close)
+@router.callback_query(FSM_User_Order.close, ~ F.data.isdigit())
 async def show_close_processing(callback: CallbackQuery, formater: Formater,
                                 state: FSMContext, dbp: DataBaseProcessing):
 
@@ -165,7 +168,7 @@ async def show_close_processing(callback: CallbackQuery, formater: Formater,
     print('start show_close_processing', log_state_data, log_state_state)
 
     state_data = await state.get_data()
-    step = 10
+    step = formater.lexicon.user_order['orders_on_page']
     page = state_data['page']
     book = state_data['book']
     order_ids = state_data['order_ids']
@@ -175,26 +178,25 @@ async def show_close_processing(callback: CallbackQuery, formater: Formater,
             await callback.answer()
             return
         page -= 1
-        low_page = page - 1
 
-    if callback.data == 'forward':
+    elif callback.data == 'forward':
         if page == book:
             await callback.answer()
             return
         page += 1
-        low_page = page - 1
 
-    if callback.data == 'page_counter':
+    else:
         await callback.answer()
         return
 
     await state.update_data(page=page)
 
+    low_page = page - 1
     order_slice = order_ids[step*low_page:step*page]
     raw_keyboard = await dbp.get_orders_kb(id_list=order_slice)
     keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard, page=page,
                                              book=book, case=Role.USER)
-    text = formater.lexicon.user_order['close_long']
+    text = formater.lexicon.man[Role.USER][Window.ORDER_LIST]
 
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
@@ -202,5 +204,36 @@ async def show_close_processing(callback: CallbackQuery, formater: Formater,
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
     print('out show_close_processing', log_state_data, log_state_state)
+
+    return msg
+
+
+@router.callback_query(FSM_User_Order.close, F.data.isdigit())
+async def show_close_order(callback: CallbackQuery, formater: Formater,
+                           state: FSMContext, dbp: DataBaseProcessing):
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('start show_close_order', log_state_data, log_state_state)
+
+    order_id = int(callback.data)
+
+    order = await dbp.get_order_or_user_active_orders(order_id=order_id)
+
+    raw_basket = await dbp.get_basket(order_id=order_id)
+    raw_baskets = [raw_basket]
+    baskets = formater.to_basket(raw_baskets=raw_baskets)
+
+    text = formater.show_orders(orders=order, baskets=baskets)
+    keyboard = formater.common_keyboard('back')
+
+    await callback.message.delete()
+    msg = await callback.message.answer(text=text,
+                                        reply_markup=keyboard)
+    await state.set_state(FSM_User_Order.show_order)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('out show_close_order', log_state_data, log_state_state)
 
     return msg

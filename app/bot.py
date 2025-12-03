@@ -17,7 +17,8 @@ from app.handlers import (admin_category,
                           user_shopping,
                           user_setting,
                           user_basket,
-                          user_orders)
+                          user_orders,
+                          admin_orders)
 
 
 async def main(config: Config):
@@ -36,6 +37,7 @@ async def main(config: Config):
     dp.include_router(commands.router)
     dp.include_router(admin_category.router)
     dp.include_router(admin_product.router)
+    dp.include_router(admin_orders.router)
     dp.include_router(user_shopping.router)
     dp.include_router(user_setting.router)
     dp.include_router(user_basket.router)

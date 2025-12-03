@@ -66,3 +66,19 @@ class FSM_User_Order(StatesGroup):
     cancel = State()
     close = State()
     show_order = State()
+
+
+class FSM_Admin_Order(StatesGroup):
+
+    owerview = State()
+    new = State()
+    accept = State()
+    delivered = State()
+    canceled_user = State()
+    canceled_admin = State()
+    show_order = State()
+    change_order = State()
+    change_status = State()
+    change_comment = State()
+    change_amount = State()
+    input_amount = State()

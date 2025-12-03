@@ -21,7 +21,10 @@ class Window(str, Enum):
     WIDGET = 'widget'
     PRODUCT = 'product'
     BASKET = 'basket'
-    U_SETTING = 'user_setting'
+    SETTING = 'setting'
+    ORDER = 'order'
+    ORDER_LIST = 'order_list'
+    ORDER_CHANGE = 'order_change'
 
 
 class Table(str, Enum):
@@ -41,6 +44,6 @@ class Settings(str, Enum):
 class Status(str, Enum):
     NEW = 'new'
     ACCEPT = 'accept'
-    CANCELED_ADM = 'canceled_adm'
+    CANCELED_ADM = 'canceled_admin'
     CANCELED_USER = 'canceled_user'
     DELIVERED = 'delivered'

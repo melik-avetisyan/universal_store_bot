@@ -3,11 +3,10 @@ from sqlalchemy import Row
 from datetime import datetime
 
 from typing import Any
-from sqlalchemy import select, delete, desc, or_
+from sqlalchemy import select, delete, desc, or_, func, update
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.ext.asyncio import AsyncSession
 
-#  func, cast
 from migrations.schema import (User, Category, Product, Address,
                                Sale, Order, Setting, Admin)
 from app.enums.enums import Table, Role
@@ -241,12 +240,13 @@ class DataBaseProcessing(DataBaseAbstract):
                                               order_id: int = None
                                               ) -> list[Row[Any]]:
 
-        order = self.tables['order']
-        user = self.tables['user']
-        address = self.tables['address']
+        order = self.tables[Table.ORDER]
+        user = self.tables[Table.USER]
+        address = self.tables[Table.ADDRESS]
 
-        stmt = (select(order.id, order.status, order.comment, address.name,
-                       order.created_at, user.tg_id, user.name, user.phone)
+        stmt = (select(order.id, order.status, order.user_comment,
+                       order.admin_comment, order.created_at, address.name,
+                       user.tg_id, user.name, user.phone)
                 .select_from(order)
                 .join(address)
                 .join(user)
@@ -256,7 +256,7 @@ class DataBaseProcessing(DataBaseAbstract):
 
             stmt = (
                 stmt.where(user.tg_id == tg_id)
-                .where(or_(order.status == 'new', order.status == 'delivered'))
+                .where(or_(order.status == 'new', order.status == 'accept'))
                 .order_by(order.id.desc())
                 )
         else:
@@ -272,14 +272,15 @@ class DataBaseProcessing(DataBaseAbstract):
 
         return result
 
-    async def get_basket(self, order_id: list[int]) -> list[Row[Any]]:
+    async def get_basket(self, order_id: list[int]
+                         ) -> list[Row[int, float, str, int, str, int]]:
 
-        order = self.tables['order']
-        product = self.tables['product']
-        sale = self.tables['sale']
+        order = self.tables[Table.ORDER]
+        product = self.tables[Table.PRODUCT]
+        sale = self.tables[Table.SALE]
 
         stmt = (select(sale.product_id, sale.amount, product.name,
-                       sale.cost, product.unit)
+                       sale.cost, product.unit, sale.id)
                 .select_from(order)
                 .join(sale)
                 .join(product)
@@ -303,8 +304,8 @@ class DataBaseProcessing(DataBaseAbstract):
                             ) -> list[Row[int, str, str]]:
 
         cases = []
-        active = ['new', 'accept']
-        close = ['delivered', 'canceled_adm', 'canceled_user']
+        active = ['new']
+        close = ['delivered', 'canceled_admin', 'canceled_user']
         order = self.tables['order']
 
         if user_id and is_active:
@@ -336,12 +337,12 @@ class DataBaseProcessing(DataBaseAbstract):
         return result
 
     async def get_orders_kb(self, id_list: list[int]
-                            ) -> list[Row[int, datetime, str]]:
+                            ) -> list[Row[int, datetime, str, str]]:
 
         order = self.tables['order']
         address = self.tables['address']
 
-        stmt = (select(order.id, order.created_at, address.name)
+        stmt = (select(order.id, order.created_at, address.name, order.status)
                 .join(address)
                 .where(order.id.in_(id_list))
                 .order_by(order.id.desc())
@@ -356,3 +357,62 @@ class DataBaseProcessing(DataBaseAbstract):
                 self.session.expunge_all()
 
         return result
+
+    async def get_admin_orders_stat(self):
+
+        order = self.tables[Table.ORDER]
+
+        stmt = (select(order.status, func.count(order.id))
+                .group_by(order.status)
+                .order_by(order.status))
+
+        async with self.session.begin():
+
+            rows = await self.session.execute(stmt)
+            result = rows.all()
+
+            if result:
+                self.session.expunge_all()
+
+        return result
+
+    async def update_order(self, to_change):
+
+        order_condition = []
+        sale_condition = []
+        sale_del_condition = []
+
+        for key, value in to_change.items():
+
+            res = {}
+
+            if key in ('status', 'admin_comment'):
+                res['id'] = value[1]
+                res[value[2]] = value[3]
+                order_condition.append(res)
+            else:
+                if value[3] == 0.0:
+                    sale_del_condition.append(value[1])
+                else:
+                    res['id'] = value[1]
+                    res[value[2]] = value[3]
+                    sale_condition.append(res)
+
+        async with self.session.begin():
+
+            if order_condition:
+
+                table = self.tables['order']
+                await self.session.execute(update(table), order_condition,)
+
+            if sale_condition:
+
+                table = self.tables['sale']
+                await self.session.execute(update(table), order_condition,)
+
+            if sale_del_condition:
+
+                table = self.tables['sale']
+                stmt = (delete(table).
+                        where(table.id.in_(sale_del_condition)))
+                await self.session.execute(stmt)

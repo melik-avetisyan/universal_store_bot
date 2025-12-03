@@ -18,7 +18,7 @@ router = Router()
 
 @router.callback_query(StateFilter(default_state,
                                    FSM_User_Shopping.category),
-                       F.data.in_(['showcase', 'back']))
+                       F.data.in_(['user_showcase', 'back']))
 async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
                         formater: Formater, state: FSMContext):
 

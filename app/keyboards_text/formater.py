@@ -14,25 +14,18 @@ class Formater:
         self.lexicon = lexicon
 
     def dynamic_keyboard(self,
-                         data: list[Row[Any]],
+                         data: list[Row[int, str]],
                          default_kb: str = None,
                          last_button: str = None,
                          case: str = None,
-                         orders: bool = False
                          ) -> InlineKeyboardMarkup:
         if case:
             sticker = self.lexicon.base['stiker_case'][case]
         else:
             sticker = ''
 
-        if not orders:
-            dynamic_dict = {str(row[0]): f'{sticker} {row[1]}'
-                            for row in data}
-        else:
-            dynamic_dict = {str(row[0]):
-                            f'{sticker} #{row[0]}  '
-                            f'{row[1].strftime('%d.%m.%y')}  {row[2]}'
-                            for row in data}
+        dynamic_dict = {str(row[0]): f'{sticker} {row[1]}'
+                        for row in data}
 
         keyboard = self.common_keyboard(dyncamic_keyboard=dynamic_dict,
                                         default_keyboard=default_kb,
@@ -200,7 +193,7 @@ class Formater:
         return keyboard
 
     def show_basket(self,
-                    basket: dict[str, tuple[float, str, int, str]],
+                    basket: dict[str, tuple[float, str, int, str, int]],
                     verbose: bool = False,
                     order: bool = False) -> str:
 
@@ -216,7 +209,7 @@ class Formater:
             for position in basket.values():
 
                 if position[0] > 0:
-                    amount = round(position[0], 1)
+                    amount = position[0]
                     name = position[1]
                     price = position[2]
                     unit = position[3]
@@ -232,11 +225,11 @@ class Formater:
         result += (f'\n{self.lexicon.basket['basket']}' if not verbose else
                    self.lexicon.basket['total'])
 
-        amount = len(basket)
+        basket_amount = sum(1 for row in basket.values() if row[0] > 0)
         total_money = sum([row[0]*row[2] for row in basket.values()], 0)
         total_money = int(total_money)
 
-        match amount:
+        match basket_amount:
             case quantity if quantity == 0 or quantity >= 5:
                 result += f'{str(quantity)} {self.lexicon.basket['0_5_pos']}'
             case quantity if 2 <= quantity <= 4:
@@ -278,31 +271,40 @@ class Formater:
 
         return sale_list
 
-    def to_baskets(self,
-                   raw_baskets: list[list[Row[int, float, str, int, str]]]
-                   ) -> list[dict[str, float, str, int, str]]:
+    def to_basket(self,
+                  raw_baskets: list[list[Row[int, float, str, int, str, int]]],
+                  ) -> list[dict[str, tuple[float, str, int, str, int]]]:
 
         baskets = []
 
-        for row in raw_baskets:
-            basket = {}
-            for position in row:
+        for basket in raw_baskets:
+            order = {}
+            for position in basket:
                 key = str(position[0])
                 amount = position[1]
                 name = position[2]
                 cost = position[3]
                 unit = position[4]
-                basket[key] = [amount, name, cost, unit]
+                sale_id = position[5]
 
-            baskets.append(basket)
+                order[key] = [amount, name, cost, unit, sale_id]
+
+            baskets.append(order)
 
         return baskets
 
     def show_orders(self,
                     orders: list[Row[Any]],
-                    baskets: list[dict[str, float, str, int, str]],
+                    baskets: list[dict[str, tuple[float, str, int, str, int]]],
                     show_user: bool = False
                     ) -> str:
+
+        '''order.id[0], order.status[1], order.user_comment[2],
+           order.admin_comment[3], order.created_at[4], address.name[5],
+           user.tg_id[6], user.name[7], user.phone[8]
+
+           {sale.product_id: [sale.amount, product.name,
+                       sale.cost, product.unit]}'''
 
         result = ''
         for index, order in enumerate(orders):
@@ -310,7 +312,7 @@ class Formater:
             if baskets[index]:
 
                 if show_user:
-                    user = f'\n{order[5]}\n{order[6]}\n{order[7]}\n\n'
+                    user = f'\n{order[6]}\n{order[7]}\n{order[8]}\n\n'
                 else:
                     user = ''
 
@@ -319,36 +321,71 @@ class Formater:
                 status_value = self.lexicon.user_order['statuses'][order[1]]
                 status = (self.lexicon.user_order['status'].
                           format(order_status=status_value))
-                address = order[3]
-                comment = order[2]
-                date = order[4].strftime('%d.%m.%y')
+                address = order[5]
+
+                u_comment = self.lexicon.user_order['user_comment']
+                u_comment = (u_comment + order[2]
+                             if order[2] else u_comment + '\n')
+
+                a_comment = self.lexicon.user_order['admin_comment']
+                a_comment = (a_comment + '\n' + order[3]
+                             if order[3] else a_comment + ' -\n')
+
+                date = order[4]
+                if not isinstance(date, str):
+                    date = date.strftime('%d.%m.%y')
 
                 basket = self.show_basket(basket=baskets[index],
                                           verbose=True, order=True)
 
                 result += (number + '\n' + date + '\n' + status + '\n\n'
-                           + address + '\n' + user + comment + '\n' + basket)
+                           + address + '\n\n' + user + u_comment + '\n' +
+                           a_comment + '\n' + basket)
 
         return result
 
-    def to_orders_dynamic_kb(self, data: list[Row[int, datetime, str]],
-                             page: int, book: int, case: str
+    def to_orders_dynamic_kb(self, data: list[Row[int, datetime, str, str]],
+                             case: str,
+                             page: int | None = None,
+                             book: int | None = None,
+                             widget: bool = True,
+                             sticker: str = None
                              ) -> InlineKeyboardMarkup:
 
-        dynamic_dict = {str(row[0]):
-                        f' #{row[0]}  '
-                        f'{row[1].strftime('%d.%m.%y')}  {row[2]}'
-                        for row in data}
+        dynamic_dict = {}
+        tag = (self.lexicon.base['stiker_case'][sticker]
+               if sticker else '')
 
-        widget_dict = self.lexicon.keyboards['order_widget'][case]
+        for row in data:
+            key = str(row[0])
+            status = (self.lexicon.user_order['statuses'][row[3]]
+                      if case == 'user' and not sticker else '')
+            date = row[1].strftime('%d.%m.%y')
+            address = row[2]
 
-        page_str = self.lexicon.user_order['page']
-        of = self.lexicon.user_order['of']
+            dynamic_dict[key] = f'{tag}#{key}  {date}  {status} {address}'
 
-        widget_dict['page_counter'] = f'{page_str} {page} {of} {book}'
+        if widget:
+            widget_dict = self.lexicon.keyboards['order_widget'][case]
+            page_str = self.lexicon.user_order['page']
+            of = self.lexicon.user_order['of']
+            widget_dict['page_counter'] = f'{page_str} {page} {of} {book}'
+        else:
+            widget_dict = None
 
         keyboard = self.common_keyboard(dyncamic_keyboard=widget_dict,
                                         last_button='back',
                                         dict_width=3, **dynamic_dict)
 
         return keyboard
+
+    def admin_orders_stat(self, stat: list[Row[str, int]]) -> str:
+
+        text = self.lexicon.admin_order['stat']
+
+        for key, value in self.lexicon.user_order['statuses'].items():
+            for item in stat:
+                if key == item[0]:
+                    text += f'{value}  {item[1]}\n'
+
+        return text

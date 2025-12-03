@@ -441,12 +441,12 @@ async def carousel_reaction(callback: CallbackQuery, state: FSMContext,
 
     if callback.data == 'plus':
 
-        position[0] = position[0] + product['step']
+        position[0] = round(position[0] + product['step'], 1)
         basket[current_id_str] = position
 
     if callback.data == 'minus':
 
-        position[0] = max(position[0] - product['step'], 0.0)
+        position[0] = round(max(position[0] - product['step'], 0.0), 1)
         basket[current_id_str] = position
 
     keyboard = formater.carousel_kb(amount=position[0],
@@ -499,7 +499,7 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
         order = await dbp.recording(table=Table.ORDER,
                                     address_id=address_id,
                                     user_id=user_id,
-                                    comment=comment,
+                                    user_comment=comment,
                                     status=Status.NEW.value)
 
     except IntegrityError as e:
@@ -557,13 +557,14 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
     # рассылка админам уведомления о заказе
 
     alert = formater.lexicon.user_order['success'].format(order_id=order_id)
-
     await callback.answer(text=alert, show_alert=True)
 
     window_object = await dbp.get_instance(table=Table.SETTING,
                                            name='start')
+
     text, link = formater.user_setting_text(instance=window_object,
                                             window=Window.START)
+
     keyboard = formater.common_keyboard(default_keyboard='user')
 
     await callback.message.delete()

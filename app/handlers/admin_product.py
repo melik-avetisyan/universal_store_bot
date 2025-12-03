@@ -59,13 +59,13 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
             await dbp.recording(table=Table.PRODUCT, **product)
 
         except IntegrityError as e:
-            print(str(e), 'hello form showcase_owerview')
+            print(str(e), 'hello form category_owerview')
             await callback.answer(text=formater.lexicon.product['wrong'],
                                   show_alert=True)
             return None
 
         except (OperationalError, TimeoutError, ConnectionError) as e:
-            print(str(e), 'hello form showcase_owerview')
+            print(str(e), 'hello form category_owerview')
             await callback.answer(text=formater.lexicon.base['db_err'],
                                   show_alert=True)
             return None

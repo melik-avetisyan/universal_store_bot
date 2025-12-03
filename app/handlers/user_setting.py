@@ -35,7 +35,7 @@ async def main_setting(callback: CallbackQuery, formater: Formater,
 
     text = formater.to_text(data=user, template=Entity.U_SETTING,
                             role=Role.ADMIN)
-    text += formater.lexicon.man[Role.USER][Window.U_SETTING]
+    text += formater.lexicon.man[Role.USER][Window.SETTING]
     keyboard = formater.common_keyboard(default_keyboard='user_setting')
 
     await callback.message.delete()

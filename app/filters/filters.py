@@ -7,7 +7,8 @@ from app.db.processing import DataBaseProcessing
 from app.fsm.fsm import (FSM_Category,
                          FSM_Product,
                          FSM_User_Setting,
-                         FSM_Basket)
+                         FSM_Basket,
+                         FSM_Admin_Order)
 
 
 class RoleFilter(BaseFilter):
@@ -37,7 +38,7 @@ class CategoryInputValidation(BaseFilter):
 
         elif state_from_message == FSM_Category.name and event.text:
 
-            return {'field': ['name', event.text[:63]]}
+            return {'field': ['name', event.text[:150]]}
 
         elif state_from_message == FSM_Category.description and event.text:
 
@@ -66,13 +67,19 @@ class ProductInputValidation(BaseFilter):
 
             return {'field': ['description', event.text[:999]]}
 
-        elif state_from_message == FSM_Product.price and event.text.isdigit():
+        elif (state_from_message == FSM_Product.price and event.text
+              and event.text.isdigit()):
+
+            check_digit = int(event.text)
+            if check_digit >= 9223372036854775807:
+                return False
 
             return {'field': ['price', int(event.text)]}
 
-        elif state_from_message == FSM_Product.step:
+        elif state_from_message == FSM_Product.step and event.text:
 
             try:
+
                 step = float(event.text)
                 return {'field': ['step', step]}
 
@@ -116,6 +123,39 @@ class ProfileInputValidation(BaseFilter):
                 return {'field': ['phone', ''.join(numbers)]}
 
             else:
+                return False
+
+        else:
+            return False
+
+
+class OrderInputValidation(BaseFilter):
+
+    async def __call__(self, event: Message, state: FSMContext
+                       ) -> str | int | float:
+
+        message_state = await state.get_state()
+
+        if message_state == FSM_Admin_Order.change_comment and event.text:
+
+            return {'field': event.text[:500]}
+
+        elif (message_state == FSM_Admin_Order.input_amount
+              and event.text and event.text.isdigit()):
+
+            check_digit = int(event.text)
+            if check_digit >= 9223372036854775807:
+                return False
+
+            return {'field': int(event.text)}
+
+        elif message_state == FSM_Admin_Order.input_amount and event.text:
+
+            try:
+                amount = float(event.text)
+                return {'field': amount}
+
+            except ValueError:
                 return False
 
         else:

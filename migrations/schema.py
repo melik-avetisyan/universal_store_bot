@@ -126,7 +126,8 @@ class Order(Base):
                                nullable=False)
     user_id = mapped_column(Integer, ForeignKey('user_account.id'),
                             nullable=False)
-    comment: Mapped[str]
+    user_comment: Mapped[str | None]
+    admin_comment: Mapped[str | None]
     status: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(
         Date,
@@ -164,6 +165,7 @@ class Sale(Base):
                                nullable=False)
     amount: Mapped[float]
     cost: Mapped[int]
+
     customer_order: Mapped['Order'] = relationship(
         back_populates='sales'
     )

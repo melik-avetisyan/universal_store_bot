@@ -11,6 +11,8 @@ from sqlalchemy.exc import (
     OperationalError,
     TimeoutError
 )
+from random import randint, uniform
+
 router = Router()
 
 
@@ -136,12 +138,64 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
 async def testing(message: Message, dbp: DataBaseProcessing,
                   formater: Formater, tail_cutter: TailCutter):
 
-    statuses = ['new', 'accept', 'delivered', 'canceled_adm',
+    statuses = ['new', 'accept', 'delivered', 'canceled_admin',
                 'canceled_user']
 
-    for i in range(100):
+    await dbp.recording(table=Table.CATEGORY, name='велком комбинат')
+    await dbp.recording(table=Table.ADDRESS, user_id=1,
+                        name='15-я Парковая дом 45 стр.2 кв.15 этаж 4')
+    await dbp.change_field_by_id(table=Table.USER, id=1, target_field='name',
+                                 new_value='Dart Wader')
+    await dbp.change_field_by_id(table=Table.USER, id=1, target_field='phone',
+                                 new_value='123456789012')
+    for i in range(1, 4):
+
+        names = ['сосиска', 'сорделька', 'докторская']
+
+        product = {
+            'id': i,
+            'category_id': 1,
+            'name': names[i-1],
+            'description': None,
+            'link': None,
+            'price': 100*i,
+            'unit': 'кг.',
+            'step': round(1/i, 1),
+            'in_stock': True}
+
+        await dbp.recording(table=Table.PRODUCT, **product)
+
+    for i in range(55):
         index = i % 5
         status = statuses[index]
         await dbp.recording(table=Table.ORDER, address_id=1,
-                            user_id=1, comment='testing',
+                            user_id=1, user_comment='testing',
+                            status=status)
+
+    for i in range(1, 56):
+        order_id = i
+        basket = {}
+
+        for j in range(1, 4):
+            product_id = j
+            price = randint(100, 200)
+            amount = round(uniform(0.1, 10), 1)
+            basket[product_id] = [amount, 'xxx', price, 'xxx']
+
+        sale_list = formater.to_sale_table(basket=basket, order_id=order_id)
+        await dbp.add_many(table=Table.SALE, data=sale_list)
+
+
+@router.message(Command('test2'))
+async def testing2(message: Message, dbp: DataBaseProcessing,
+                   formater: Formater, tail_cutter: TailCutter):
+
+    statuses = ['new', 'accept', 'delivered', 'canceled_admin',
+                'canceled_user']
+
+    for i in range(200):
+        index = i % 5
+        status = statuses[index]
+        await dbp.recording(table=Table.ORDER, address_id=1,
+                            user_id=1, user_comment='to_del',
                             status=status)

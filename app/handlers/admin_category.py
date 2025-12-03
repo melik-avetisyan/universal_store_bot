@@ -25,7 +25,7 @@ router.callback_query.filter(RoleFilter(Role.ADMIN))
                                    FSM_Category.edit,
                                    FSM_Category.widget,
                                    FSM_Product.owerview),
-                       F.data.in_(['back', 'save', 'showcase']))
+                       F.data.in_(['back', 'save', 'admin_showcase']))
 async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
                             dbp: DataBaseProcessing, formater: Formater):
     log_state = await state.get_data()
@@ -45,13 +45,13 @@ async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
             await dbp.recording(table=Table.CATEGORY, **category)
 
         except IntegrityError as e:
-            print(str(e), 'hello form showcase_owerview')
+            print(str(e), 'hello form admin_showcase_owerview')
             await callback.answer(text=formater.lexicon.category['wrong'],
                                   show_alert=True)
             return None
 
         except (OperationalError, TimeoutError, ConnectionError) as e:
-            print(str(e), 'hello form showcase_owerview')
+            print(str(e), 'hello form admin_showcase_owerview')
             await callback.answer(text=formater.lexicon.base['db_err'],
                                   show_alert=True)
             return None
