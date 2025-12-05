@@ -182,16 +182,16 @@ class Setting(Base):
     __tablename__ = 'setting'
 
     id = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(unique=True, nullable=False)
-    description: Mapped[str] = mapped_column(nullable=False)
-    link: Mapped[str]
+    name: Mapped[str]
+    description: Mapped[str | None]
+    link: Mapped[str | None]
 
 
 class Admin(Base):
     __tablename__ = 'admin_accounts'
 
     id = mapped_column(Integer, primary_key=True)
-    tg_id = Mapped[BigInteger]
+    tg_id: Mapped[int] = mapped_column(BigInteger)
 
 
 async def prepare_db(config):

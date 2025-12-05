@@ -35,6 +35,7 @@ class Table(str, Enum):
     SALE = 'sale'
     ORDER = 'order'
     SETTING = 'setting'
+    ADMIN = 'admin'
 
 
 class Settings(str, Enum):

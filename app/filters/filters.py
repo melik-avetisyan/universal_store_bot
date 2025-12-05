@@ -160,3 +160,23 @@ class OrderInputValidation(BaseFilter):
 
         else:
             return False
+
+
+class TextLinkValidation(BaseFilter):
+
+    async def __call__(self, event: Message, state: FSMContext) -> str:
+
+        state_data = await state.get_data()
+        field = state_data['field']
+
+        if field == 'description' and event.text:
+
+            return {'result': event.text[:1000]}
+
+        elif field == 'link' and event.photo:
+
+            return {'result': event.photo[-1].file_id}
+
+        else:
+
+            return False

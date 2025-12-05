@@ -1,8 +1,8 @@
 from abc import ABC
-from sqlalchemy import Row
 from datetime import datetime
-
 from typing import Any
+
+from sqlalchemy import Row, ScalarResult
 from sqlalchemy import select, delete, desc, or_, func, update
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -98,7 +98,7 @@ class DataBaseAbstract(ABC):
                 table = self.tables[table]
                 instance = table(**data)
 
-            if 'id' in data and data['id'] is not None:
+            if data and 'id' in data and data['id'] is not None:
                 instance = await self.session.merge(instance)
             else:
                 self.session.add(instance)
@@ -205,7 +205,8 @@ class DataBaseProcessing(DataBaseAbstract):
 
         return new_role
 
-    async def recording(self, table: str, **data) -> DeclarativeBase:
+    async def recording(self, table: str = None, instance: DeclarativeBase = None,
+                        **data) -> DeclarativeBase:
 
         if table == Table.USER:
             instance = await self._get_one(table=table, **data)
@@ -215,8 +216,13 @@ class DataBaseProcessing(DataBaseAbstract):
             else:
                 return await self.add_one(table=table, **data)
 
-        return await self.add_one(table=table, **data)
+        if instance:
+            res = await self.add_one(instance=instance)
+        else:
+            res = await self.add_one(table=table, **data)
 
+        return res
+    
     async def change_field_by_id(self,
                                  table: str,
                                  id: int,
@@ -233,7 +239,16 @@ class DataBaseProcessing(DataBaseAbstract):
 
     async def get_admins(self) -> list[int]:
 
-        '''возвращает tg_id администраторов'''
+        admin = self.tables['admin']
+
+        stmt = select(admin.tg_id)
+
+        async with self.session.begin():
+
+            rows = await self.session.scalars(stmt)
+            result = rows.all()
+
+        return result
 
     async def get_order_or_user_active_orders(self,
                                               tg_id: int = None,
@@ -301,7 +316,7 @@ class DataBaseProcessing(DataBaseAbstract):
                             case: str = None,
                             user_id: int = None,
                             is_active: bool = None,
-                            ) -> list[Row[int, str, str]]:
+                            ) -> list[ScalarResult[int]]:
 
         cases = []
         active = ['new']
@@ -330,9 +345,6 @@ class DataBaseProcessing(DataBaseAbstract):
 
             rows = await self.session.scalars(stmt)
             result = rows.all()
-
-            if result:
-                self.session.expunge_all()
 
         return result
 

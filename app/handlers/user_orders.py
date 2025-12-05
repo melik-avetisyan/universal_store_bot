@@ -44,7 +44,7 @@ async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
                                  baskets=baskets,
                                  show_user=False)
     text += formater.lexicon.man[Role.USER][Window.ORDER]
-
+    text = text[:4000]
     keyboard = formater.common_keyboard(default_keyboard='user_order')
 
     await callback.message.delete()

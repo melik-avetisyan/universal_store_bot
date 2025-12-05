@@ -150,7 +150,7 @@ async def testing(message: Message, dbp: DataBaseProcessing,
                                  new_value='123456789012')
     for i in range(1, 4):
 
-        names = ['сосиска', 'сорделька', 'докторская']
+        names = ['сосиска', 'сарделька', 'докторская']
 
         product = {
             'id': i,

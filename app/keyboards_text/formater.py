@@ -1,6 +1,8 @@
 from datetime import datetime
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import (InlineKeyboardButton, InlineKeyboardMarkup,
+                           ReplyKeyboardMarkup, KeyboardButton,
+                           KeyboardButtonRequestUser)
 from sqlalchemy import Row
 from sqlalchemy.orm import DeclarativeBase
 from typing import Any
@@ -132,14 +134,18 @@ class Formater:
 
     def user_setting_text(self,
                           instance: DeclarativeBase | None,
-                          window: str):
+                          window: str) -> tuple[str, str]:
+
+        standart_text = self.lexicon.man[Role.USER][window]
 
         if not instance:
-            return self.lexicon.man[Role.USER][window], None
+            return standart_text, None
 
         else:
-            text = getattr(instance, 'description')
+            custom_text = getattr(instance, 'description')
             link = getattr(instance, 'link', None)
+            text = custom_text if custom_text else standart_text
+
             return text, link
 
     def to_radio_kb(self,
@@ -389,3 +395,25 @@ class Formater:
                     text += f'{value}  {item[1]}\n'
 
         return text
+
+    def reply_keyboard(self):
+
+        add_admin_text = self.lexicon.admin_setting['buttons']['add_admin']
+        del_admin_text = self.lexicon.admin_setting['buttons']['del_admin']
+        back = self.lexicon.admin_setting['buttons']['back']
+
+        add_admin = KeyboardButton(text=add_admin_text,
+                                   request_user=KeyboardButtonRequestUser(
+                                       request_id=42
+                                   ))
+        del_admin = KeyboardButton(text=del_admin_text,
+                                   request_user=KeyboardButtonRequestUser(
+                                       request_id=666
+                                   ))
+        back = KeyboardButton(text=back)
+
+        keyboard = ReplyKeyboardMarkup(keyboard=[[add_admin],
+                                                 [del_admin],
+                                                 [back]],
+                                       resize_keyboard=True)
+        return keyboard

@@ -82,3 +82,12 @@ class FSM_Admin_Order(StatesGroup):
     change_comment = State()
     change_amount = State()
     input_amount = State()
+
+
+class FSM_Admin_Setting(StatesGroup):
+
+    owerview = State()
+    start = State()
+    showcase = State()
+    admin = State()
+    input = State()
