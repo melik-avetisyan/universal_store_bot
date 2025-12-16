@@ -1,3 +1,5 @@
+import asyncio
+
 from aiogram import Router, F
 from aiogram.filters import StateFilter
 from aiogram.types import CallbackQuery, Message
@@ -10,9 +12,7 @@ from app.db.processing import DataBaseProcessing
 from app.enums.enums import Table, Role, Window, Entity
 from app.filters.filters import RoleFilter, CategoryInputValidation
 from app.fsm.fsm import FSM_Category, FSM_Product
-from sqlalchemy.exc import (
-    OperationalError, IntegrityError, TimeoutError
-)
+from sqlalchemy.exc import IntegrityError
 
 
 router = Router()
@@ -28,8 +28,11 @@ router.callback_query.filter(RoleFilter(Role.ADMIN))
                        F.data.in_(['back', 'save', 'admin_showcase']))
 async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
                             dbp: DataBaseProcessing, formater: Formater):
-    log_state = await state.get_data()
-    print('start showcase_owerview admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start showcase_owerview]', log_state_data, log_state_state, '\n')
+
     if callback.data == 'save':
 
         state_data = await state.get_data()
@@ -43,52 +46,82 @@ async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
 
         try:
             await dbp.recording(table=Table.CATEGORY, **category)
+            await callback.answer(text=formater.lexicon.category['success'],
+                                  show_alert=True)
 
-        except IntegrityError as e:
-            print(str(e), 'hello form admin_showcase_owerview')
+        except IntegrityError:
+
             await callback.answer(text=formater.lexicon.category['wrong'],
                                   show_alert=True)
             return None
 
-        except (OperationalError, TimeoutError, ConnectionError) as e:
-            print(str(e), 'hello form admin_showcase_owerview')
-            await callback.answer(text=formater.lexicon.base['db_err'],
-                                  show_alert=True)
-            return None
+        except Exception as e:
 
-        except Exception:
-            await callback.answer(text=formater.lexicon.base['base_err'],
-                                  show_alert=True)
-            print('exception from admin category showcase')
-            raise
+            keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+            text = formater.lexicon.base['base_err']
+            await callback.message.delete()
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+            await state.clear()
+            e.telegram_message = msg
+            raise e
 
     text = formater.lexicon.man[Role.ADMIN][Window.SHOWCASE]
 
-    categories = await dbp.get_keyboard(table=Table.CATEGORY,
-                                        is_active=True)
+    try:
+        categories = await dbp.get_keyboard(table=Table.CATEGORY,
+                                            is_active=True)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     keyboard = formater.dynamic_keyboard(data=categories,
                                          default_kb='category_control',
                                          last_button='to_main')
 
     await callback.message.delete()
-
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.clear()
     await state.set_state(FSM_Category.showcase)
-    log_state = await state.get_data()
-    print('out showcase_owerview admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[out showcase_owerview]', log_state_data, log_state_state, '\n')
+
     return msg
 
 
 @router.callback_query(FSM_Category.showcase, F.data.in_(['edit', 'delete']))
 async def edit_or_del_order(callback: CallbackQuery, state: FSMContext,
                             formater: Formater, dbp: DataBaseProcessing):
-    log_state = await state.get_data()
-    print('start category edit_or_del_order admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start edit_or_del_order]', log_state_data, log_state_state, '\n')
+
     button = callback.data
 
-    category_objects = await dbp.get_keyboard(table=Table.CATEGORY,
-                                              is_active=True)
+    try:
+        category_objects = await dbp.get_keyboard(table=Table.CATEGORY,
+                                                  is_active=True)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=category_objects,
                                          last_button='back',
@@ -101,16 +134,22 @@ async def edit_or_del_order(callback: CallbackQuery, state: FSMContext,
 
     state_from_data = getattr(FSM_Category, button)
     await state.set_state(state_from_data)
-    log_state = await state.get_data()
-    print('out category edit_or_del_order admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[out edit_or_del_order]', log_state_data, log_state_state, '\n')
+
     return msg
 
 
 @router.callback_query(FSM_Category.delete)
 async def delete_processing(callback: CallbackQuery, formater: Formater,
-                            dbp: DataBaseProcessing):
+                            dbp: DataBaseProcessing, state: FSMContext):
 
-    print('category delete_processing admin, no state_data use')
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start delete_processing]', log_state_data, log_state_state, '\n')
+
     category_id = int(callback.data)
 
     try:
@@ -119,26 +158,20 @@ async def delete_processing(callback: CallbackQuery, formater: Formater,
                                      target_field='is_active',
                                      new_value=False)
 
-    except IntegrityError as e:
-        print(str(e), 'hello form delete_processing')
-        await callback.answer(text=formater.lexicon.category['wrong'],
-                              show_alert=True)
-        return None
+        text = callback.message.text
+        await asyncio.sleep(0.2)
+        categories = await dbp.get_keyboard(table=Table.CATEGORY,
+                                            is_active=True)
+    except Exception as e:
 
-    except (OperationalError, TimeoutError, ConnectionError) as e:
-        print(str(e), 'hello form delete_processing')
-        await callback.answer(text=formater.lexicon.base['db_err'],
-                              show_alert=True)
-        return None
-
-    except Exception:
-        await callback.answer(text=formater.lexicon.base['base_err'],
-                              show_alert=True)
-        raise
-
-    text = callback.message.text
-    categories = await dbp.get_keyboard(table=Table.CATEGORY,
-                                        is_active=True)
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=categories,
                                          last_button='back',
@@ -146,6 +179,11 @@ async def delete_processing(callback: CallbackQuery, formater: Formater,
 
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[out delete_processing]', log_state_data, log_state_state, '\n')
+
     return msg
 
 
@@ -157,19 +195,34 @@ async def delete_processing(callback: CallbackQuery, formater: Formater,
                        F.data.in_(['add', 'back']))
 async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
                  state: FSMContext, formater: Formater):
-    log_state = await state.get_data()
-    print('start category_widget admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start category_widget]', log_state_data, log_state_state, '\n')
+
     state_data = await state.get_data()
     state_state = await state.get_state()
 
     if state_state == FSM_Category.edit:
 
         category_id = int(callback.data)
-        category_object = await dbp.get_instance(table=Table.CATEGORY,
-                                                 id=category_id)
+
+        try:
+            category_object = await dbp.get_instance(table=Table.CATEGORY,
+                                                     id=category_id)
+        except Exception as e:
+
+            keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+            text = formater.lexicon.base['base_err']
+            await callback.message.delete()
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+            await state.clear()
+            e.telegram_message = msg
+            raise e
+
         category = formater.to_dict(instance=category_object,
                                     template=Entity.CATEGORY)
-
     else:
 
         category = state_data.get(Entity.CATEGORY)
@@ -197,8 +250,11 @@ async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
 
     await state.update_data(category={**category})
     await state.set_state(FSM_Category.widget)
-    log_state = await state.get_data()
-    print('out category_widget admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[out category_widget]', log_state_data, log_state_state, '\n')
+
     return msg
 
 
@@ -206,7 +262,10 @@ async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def widget_reaction(callback: CallbackQuery, formater: Formater,
                           state: FSMContext):
 
-    print('category widget reaction admin, no state_data use')
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start category_widget_reaction]', log_state_data, log_state_state,
+          '\n')
 
     field = callback.data
 
@@ -219,6 +278,12 @@ async def widget_reaction(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
 
     await state.set_state(state_from_data)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[out category_widget_reaction]', log_state_data, log_state_state,
+          '\n')
+
     return msg
 
 
@@ -228,8 +293,10 @@ async def widget_reaction(callback: CallbackQuery, formater: Formater,
 async def del_category_field(callback: CallbackQuery, state: FSMContext,
                              formater: Formater):
 
-    log_state = await state.get_data()
-    print('start del_category_field admin', log_state)
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start del_category_field]', log_state_data, log_state_state, '\n')
+
     field = callback.data
     state_data = await state.get_data()
     category = state_data.get(Entity.CATEGORY)
@@ -251,8 +318,10 @@ async def del_category_field(callback: CallbackQuery, state: FSMContext,
     await callback.message.delete()
     await state.update_data(category={**category})
     await state.set_state(FSM_Category.widget)
-    log_state = await state.get_data()
-    print('out del_category_field admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[out del_category_field]', log_state_data, log_state_state, '\n')
 
     return msg
 
@@ -265,8 +334,10 @@ async def input_processing(message: Message, formater: Formater,
                            state: FSMContext, tail_cutter: TailCutter,
                            field: list[str]):
 
-    log_state = await state.get_data()
-    print('start category input_processing admin', log_state)
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start input_processing]', log_state_data, log_state_state, '\n')
+
     state_data = await state.get_data()
     category = state_data.get(Entity.CATEGORY)
     category[field[0]] = field[1]
@@ -287,8 +358,11 @@ async def input_processing(message: Message, formater: Formater,
     await tail_cutter()
     await state.update_data(category={**category})
     await state.set_state(FSM_Category.widget)
-    log_state = await state.get_data()
-    print('out category input_processing admin', log_state)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[out input_processing]', log_state_data, log_state_state, '\n')
+
     return msg
 
 
@@ -297,7 +371,12 @@ async def input_processing(message: Message, formater: Formater,
                             FSM_Category.link))
 async def wrong_input_processing(message: Message, formater: Formater,
                                  state: FSMContext, tail_cutter: TailCutter):
-    print('category wrong_input_processing admin, no state_data use')
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start wrong_input_processing]', log_state_data, log_state_state,
+          '\n')
+
     state_state = await state.get_state()
     field = state_state.split(':')[1]
 
@@ -307,4 +386,10 @@ async def wrong_input_processing(message: Message, formater: Formater,
 
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
+
+    log_state_data = await state.get_data()
+    log_state_state = await state.get_state()
+    print('[start wrong_input_processing]', log_state_data, log_state_state,
+          '\n')
+
     return msg

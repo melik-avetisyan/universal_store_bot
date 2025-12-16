@@ -10,10 +10,7 @@ from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.enums.enums import Table, Role, Status, Window
 from app.fsm.fsm import FSM_User_Order
-# from sqlalchemy.exc import (
-#     OperationalError,
-#     TimeoutError
-# )
+
 
 router = Router()
 
@@ -30,13 +27,26 @@ async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
     print('start user_orders_owerview', log_state_data, log_state_state)
 
     tg_id = int(callback.from_user.id)
-    user_id = await dbp.get_instance(table=Table.USER, target_field='id',
-                                     tg_id=tg_id)
 
-    orders = await dbp.get_order_or_user_active_orders(tg_id=tg_id)
-    order_ids = [row[0] for row in orders]
+    try:
+        user_id = await dbp.get_instance(table=Table.USER, target_field='id',
+                                         tg_id=tg_id)
 
-    raw_baskets = [await dbp.get_basket(order) for order in order_ids]
+        orders = await dbp.get_order_or_user_active_orders(tg_id=tg_id)
+        order_ids = [row[0] for row in orders]
+
+        raw_baskets = [await dbp.get_basket(order) for order in order_ids]
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     baskets = formater.to_basket(raw_baskets)
 
     text = formater.lexicon.user_order['active_orders']
@@ -69,40 +79,48 @@ async def cancel_processing(callback: CallbackQuery, formater: Formater,
     log_state_state = await state.get_state()
     print('start cancel_processing', log_state_data, log_state_state)
 
-    if callback.data.isdigit():
+    try:
+        if callback.data.isdigit():
 
-        try:
             order_id = int(callback.data)
             await dbp.change_field_by_id(table=Table.ORDER,
                                          id=order_id,
                                          target_field='status',
                                          new_value=Status.CANCELED_USER.value)
 
-        except Exception:
-            raise
+        state_data = await state.get_data()
+        user_id = state_data['user_id']
 
-    state_data = await state.get_data()
-    user_id = state_data['user_id']
+        order_ids = await dbp.get_order_ids(user_id=user_id, is_active=True)
 
-    order_ids = await dbp.get_order_ids(user_id=user_id, is_active=True)
+        if order_ids:
 
-    if order_ids:
+            orders = await dbp.get_orders_kb(id_list=order_ids)
 
-        orders = await dbp.get_orders_kb(id_list=order_ids)
+            keyboard = formater.to_orders_dynamic_kb(data=orders,
+                                                     case=Role.USER,
+                                                     widget=False,
+                                                     sticker='delete')
 
-        keyboard = formater.to_orders_dynamic_kb(data=orders, case=Role.USER,
-                                                 widget=False,
-                                                 sticker='delete')
+            text = formater.lexicon.user_order['cancel_choose']
+        else:
 
-        text = formater.lexicon.user_order['cancel_choose']
-    else:
+            text = formater.lexicon.user_order['no_active']
+            keyboard = formater.common_keyboard('back')
 
-        text = formater.lexicon.user_order['no_active']
-        keyboard = formater.common_keyboard('back')
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text, reply_markup=keyboard)
+        await state.set_state(FSM_User_Order.cancel)
 
-    await callback.message.delete()
-    msg = await callback.message.answer(text=text, reply_markup=keyboard)
-    await state.set_state(FSM_User_Order.cancel)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -124,33 +142,47 @@ async def show_close_prepare(callback: CallbackQuery,
 
     state_data = await state.get_data()
     user_id = state_data['user_id']
-    order_ids = await dbp.get_order_ids(user_id=user_id, is_active=False)
 
-    if len(order_ids) > 10:
+    try:
+        order_ids = await dbp.get_order_ids(user_id=user_id, is_active=False)
 
-        step = formater.lexicon.user_order['orders_on_page']
-        page = state_data.get('page', 1)
-        low_page = page-1
-        book = ceil(len(order_ids)/10)
-        await state.update_data(page=page, book=book, order_ids=order_ids)
+        if len(order_ids) > 10:
 
-        order_slice = order_ids[step*low_page:step*page]
-        raw_keyboard = await dbp.get_orders_kb(id_list=order_slice)
-        keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard, page=page,
-                                                 book=book, case=Role.USER)
-        text = formater.lexicon.man[Role.USER][Window.ORDER_LIST]
+            step = formater.lexicon.user_order['orders_on_page']
+            page = state_data.get('page', 1)
+            low_page = page-1
+            book = ceil(len(order_ids)/10)
+            await state.update_data(page=page, book=book, order_ids=order_ids)
 
-    else:
+            order_slice = order_ids[step*low_page:step*page]
+            raw_keyboard = await dbp.get_orders_kb(id_list=order_slice)
+            keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard,
+                                                     page=page,
+                                                     book=book,
+                                                     case=Role.USER)
+            text = formater.lexicon.man[Role.USER][Window.ORDER_LIST]
 
-        raw_keyboard = await dbp.get_orders_kb(id_list=order_ids)
-        keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard,
-                                                 case=Role.USER,
-                                                 widget=False)
-        text = formater.lexicon.user_order['close_short']
+        else:
 
-    await callback.message.delete()
-    msg = await callback.message.answer(text=text, reply_markup=keyboard)
-    await state.set_state(FSM_User_Order.close)
+            raw_keyboard = await dbp.get_orders_kb(id_list=order_ids)
+            keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard,
+                                                     case=Role.USER,
+                                                     widget=False)
+            text = formater.lexicon.user_order['close_short']
+
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text, reply_markup=keyboard)
+        await state.set_state(FSM_User_Order.close)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -193,7 +225,20 @@ async def show_close_processing(callback: CallbackQuery, formater: Formater,
 
     low_page = page - 1
     order_slice = order_ids[step*low_page:step*page]
-    raw_keyboard = await dbp.get_orders_kb(id_list=order_slice)
+
+    try:
+        raw_keyboard = await dbp.get_orders_kb(id_list=order_slice)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard, page=page,
                                              book=book, case=Role.USER)
     text = formater.lexicon.man[Role.USER][Window.ORDER_LIST]
@@ -218,9 +263,21 @@ async def show_close_order(callback: CallbackQuery, formater: Formater,
 
     order_id = int(callback.data)
 
-    order = await dbp.get_order_or_user_active_orders(order_id=order_id)
+    try:
+        order = await dbp.get_order_or_user_active_orders(order_id=order_id)
 
-    raw_basket = await dbp.get_basket(order_id=order_id)
+        raw_basket = await dbp.get_basket(order_id=order_id)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     raw_baskets = [raw_basket]
     baskets = formater.to_basket(raw_baskets=raw_baskets)
 

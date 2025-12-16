@@ -8,10 +8,7 @@ from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.handlers.admin_category import Table, Window, Entity, Role
 from app.fsm.fsm import FSM_User_Shopping
-# from sqlalchemy.exc import (
-#     OperationalError,
-#     TimeoutError
-# )
+
 
 router = Router()
 
@@ -28,16 +25,27 @@ async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
 
     state_data = await state.get_data()
 
-    window_object = await dbp.get_instance(table=Table.SETTING,
-                                           name='showcase')
-    text, link = formater.user_setting_text(instance=window_object,
-                                            window=Window.SHOWCASE)
+    try:
+        window_object = await dbp.get_instance(table=Table.SETTING,
+                                               name='showcase')
+        text, link = formater.user_setting_text(instance=window_object,
+                                                window=Window.SHOWCASE)
 
-    basket = state_data.get(Entity.BASKET, {})
-    basket_text = formater.show_basket(basket=basket)
+        basket = state_data.get(Entity.BASKET, {})
+        basket_text = formater.show_basket(basket=basket)
 
-    categories = await dbp.get_keyboard(table=Table.CATEGORY,
-                                        is_active=True)
+        categories = await dbp.get_keyboard(table=Table.CATEGORY,
+                                            is_active=True)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=categories,
                                          last_button='to_main')
@@ -72,28 +80,42 @@ async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
     print('start user category', log_state)
 
     state_data = await state.get_data()
-    if callback.data.isdigit():
-        category_id = int(callback.data)
-        category_object = await dbp.get_instance(table=Table.CATEGORY,
-                                                 id=category_id)
-        category = formater.to_dict(instance=category_object,
-                                    template=Entity.CATEGORY)
-    else:
-        category = state_data.get(Entity.CATEGORY)
-        category_id = category['id']
 
-    basket = state_data.get(Entity.BASKET)
-    basket_text = formater.show_basket(basket=basket)
+    try:
+        if callback.data.isdigit():
+            category_id = int(callback.data)
+            category_object = await dbp.get_instance(table=Table.CATEGORY,
+                                                     id=category_id)
+            category = formater.to_dict(instance=category_object,
+                                        template=Entity.CATEGORY)
+        else:
+            category = state_data.get(Entity.CATEGORY)
+            category_id = category['id']
 
-    products = await dbp.get_keyboard(table=Table.PRODUCT,
-                                      is_active=True,
-                                      category_id=category_id)
+        basket = state_data.get(Entity.BASKET)
+        basket_text = formater.show_basket(basket=basket)
+
+        products = await dbp.get_keyboard(table=Table.PRODUCT,
+                                          is_active=True,
+                                          category_id=category_id)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=products,
                                          last_button='back')
 
     text = formater.to_text(data=category, template=Entity.CATEGORY,
                             role=Role.USER)
+    text += basket_text
+    text += formater.lexicon.man[Role.USER][Window.CATEGORY]
 
     link = category.get('link')
 
@@ -101,10 +123,10 @@ async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
     if link:
         msg = await callback.message.answer_photo(
                                             photo=link,
-                                            caption=text+basket_text,
+                                            caption=text,
                                             reply_markup=keyboard)
     else:
-        msg = await callback.message.answer(text=text+basket_text,
+        msg = await callback.message.answer(text=text,
                                             reply_markup=keyboard)
 
     await state.clear()
@@ -128,10 +150,24 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     category_id = category['id']
     current_id = int(callback.data)
 
-    products = await dbp.get_keyboard(table=Table.PRODUCT,
-                                      custom_columns=['id'],
-                                      is_active=True,
-                                      category_id=category_id)
+    try:
+        products = await dbp.get_keyboard(table=Table.PRODUCT,
+                                          custom_columns=['id'],
+                                          is_active=True,
+                                          category_id=category_id)
+
+        product_object = await dbp.get_instance(table=Table.PRODUCT,
+                                                id=current_id)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     identity_map = [row[0] for row in products]
     current_index = identity_map.index(current_id)
@@ -140,12 +176,12 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     carousel['identity_map'] = identity_map
     carousel['current_index'] = current_index
 
-    product_object = await dbp.get_instance(table=Table.PRODUCT,
-                                            id=current_id)
     product = formater.to_dict(instance=product_object,
                                template=Entity.PRODUCT)
     text = formater.to_text(data=product, template=Entity.PRODUCT,
                             role=Role.USER)
+    text += formater.lexicon.man[Role.USER][Window.PRODUCT]
+
     link = product.get('link')
 
     current_position = basket.get(callback.data)
@@ -178,10 +214,15 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
-    print('start user product_reaction', log_state_data, log_state_state)
+    print('[start user product_reaction]', log_state_data, log_state_state)
 
     if callback.data in ('product_counter', 'amount'):
-        await callback.answer()
+        if callback.data == 'amount':
+            text = formater.lexicon.product['in_basket']
+        else:
+            text = formater.lexicon.product['in_category']
+
+        await callback.answer(text=text)
         return
 
     state_data = await state.get_data()
@@ -204,8 +245,20 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
     current_id = identity_map[current_index]
     current_id_str = str(current_id)
 
-    product_object = await dbp.get_instance(table=Table.PRODUCT,
-                                            id=current_id)
+    try:
+        product_object = await dbp.get_instance(table=Table.PRODUCT,
+                                                id=current_id)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     product = formater.to_dict(instance=product_object,
                                template=Entity.PRODUCT)
 
@@ -240,6 +293,7 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
 
     text = formater.to_text(data=product, template=Entity.PRODUCT,
                             role=Role.USER)
+    text += formater.lexicon.man[Role.USER][Window.PRODUCT]
 
     current_position = basket.get(current_id_str)
     current_amount = current_position[0] if current_position else 0.0
@@ -264,6 +318,6 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
-    print('start user product_reaction', log_state_data, log_state_state)
+    print('[out user product_reaction]', log_state_data, log_state_state)
 
     return msg

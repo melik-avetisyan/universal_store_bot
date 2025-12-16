@@ -1,6 +1,6 @@
 from aiogram import Router, F
 from aiogram.filters import StateFilter
-from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
+from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import default_state
 
@@ -10,9 +10,7 @@ from app.db.processing import DataBaseProcessing
 from app.enums.enums import Role, Window, Table
 from app.filters.filters import RoleFilter, TextLinkValidation
 from app.fsm.fsm import FSM_Admin_Setting
-from sqlalchemy.exc import (
-    OperationalError, IntegrityError, TimeoutError
-)
+
 
 router = Router()
 router.message.filter(RoleFilter(Role.ADMIN))
@@ -31,7 +29,20 @@ async def admin_setting_owerview(callback: CallbackQuery, state: FSMContext,
     print('[start admin_setting_owerview]', log_state_data, log_state_state,
           '\n')
 
-    admins = await dbp.get_admins()
+    try:
+        admins = await dbp.get_admins()
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     admins_str = (str(id) for id in admins)
     admin_text = '-' if not admins else '\n'.join(admins_str)
 
@@ -71,8 +82,20 @@ async def show_window(callback: CallbackQuery, dbp: DataBaseProcessing,
         window = callback.data
         await state.update_data(window=window)
 
-    window_obj = await dbp.get_instance(table=Table.SETTING,
-                                        name=window)
+    try:
+        window_obj = await dbp.get_instance(table=Table.SETTING,
+                                            name=window)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     text, link = formater.user_setting_text(instance=window_obj,
                                             window=window)
     keyboard = formater.common_keyboard(default_keyboard='window_control',
@@ -102,7 +125,7 @@ async def show_window(callback: CallbackQuery, dbp: DataBaseProcessing,
                                    FSM_Admin_Setting.showcase),
                        F.data.in_(['description', 'link']))
 async def window_processing(callback: CallbackQuery, formater: Formater,
-                            dbp: DataBaseProcessing, state: FSMContext):
+                            state: FSMContext):
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -144,15 +167,23 @@ async def del_pocessing(callback: CallbackQuery, dbp: DataBaseProcessing,
     window = state_data['window']
     field = state_data['field']
 
-    window_obj = await dbp.get_instance(table=Table.SETTING, name=window)
+    try:
+        window_obj = await dbp.get_instance(table=Table.SETTING, name=window)
 
-    if window_obj:
-        setattr(window_obj, field, None)
-
-        try:
+        if window_obj:
+            setattr(window_obj, field, None)
             window_obj = await dbp.recording(instance=window_obj)
-        except Exception:
-            raise
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     text, link = formater.user_setting_text(instance=window_obj,
                                             window=window)
@@ -193,24 +224,31 @@ async def input_processing(message: Message, dbp: DataBaseProcessing,
     field = state_data['field']
     value = result
 
-    window_obj = await dbp.get_instance(table=Table.SETTING, name=window)
+    try:
 
-    if window_obj:
-        setattr(window_obj, field, value)
+        window_obj = await dbp.get_instance(table=Table.SETTING, name=window)
 
-        try:
+        if window_obj:
+
+            setattr(window_obj, field, value)
             window_obj = await dbp.recording(instance=window_obj)
-        except Exception:
-            raise
-    else:
-        try:
+
+        else:
+
             obj_data = {}
             obj_data[field] = value
             window_obj = await dbp.recording(table=Table.SETTING,
                                              name=window,
                                              **obj_data)
-        except Exception:
-            raise
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await tail_cutter()
+        msg = await message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     text, link = formater.user_setting_text(instance=window_obj,
                                             window=window)
@@ -274,7 +312,20 @@ async def admin_change(callback: CallbackQuery, state: FSMContext,
     log_state_state = await state.get_state()
     print('[start admin_change]', log_state_data, log_state_state, '\n')
 
-    admins = await dbp.get_admins()
+    try:
+        admins = await dbp.get_admins()
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     admins_str = (str(id) for id in admins)
     admin_list = '-' if not admins else '\n'.join(admins_str)
 
@@ -305,12 +356,26 @@ async def process_user_shared(message: Message, dbp: DataBaseProcessing,
     request_id = message.user_shared.request_id
     user_id = message.user_shared.user_id
 
-    if request_id == 42:
-        await dbp.recording(table=Table.ADMIN, tg_id=user_id)
-    else:
-        await dbp.deletion(table=Table.ADMIN, tg_id=user_id)
+    try:
 
-    admins = await dbp.get_admins()
+        if request_id == 42:
+
+            await dbp.recording(table=Table.ADMIN, tg_id=user_id)
+        else:
+            await dbp.deletion(table=Table.ADMIN, tg_id=user_id)
+
+        admins = await dbp.get_admins()
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await tail_cutter()
+        msg = await message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     admins_str = (str(id) for id in admins)
     admin_list = '-' if not admins else '\n'.join(admins_str)
 
@@ -338,8 +403,20 @@ async def a_setting_owerview(message: Message, formater: Formater,
     log_state_state = await state.get_state()
     print('[start a_setting_owerview]', log_state_data, log_state_state,
           '\n')
+    try:
 
-    admins = await dbp.get_admins()
+        admins = await dbp.get_admins()
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await tail_cutter()
+        msg = await message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     admins_str = (str(id) for id in admins)
     admin_text = '-' if not admins else '\n'.join(admins_str)
 

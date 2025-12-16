@@ -1,8 +1,9 @@
 from datetime import datetime
+from aiogram import Bot
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import (InlineKeyboardButton, InlineKeyboardMarkup,
                            ReplyKeyboardMarkup, KeyboardButton,
-                           KeyboardButtonRequestUser)
+                           KeyboardButtonRequestUser, BotCommand)
 from sqlalchemy import Row
 from sqlalchemy.orm import DeclarativeBase
 from typing import Any
@@ -152,7 +153,7 @@ class Formater:
                     instance: dict[str: str | None | int],
                     field: str,
                     entity: str,
-                    dict_width: int,
+                    dict_width: int = None,
                     last_button: str = None
                     ) -> InlineKeyboardMarkup:
 
@@ -246,7 +247,7 @@ class Formater:
         result += f'{str(total_money)}{self.lexicon.basket['rub']}'
 
         if order:
-            result += f'\n{self.lexicon.user_order['line']}'
+            result += f'\n{self.lexicon.base['line1']}'
 
         return result
 
@@ -331,7 +332,7 @@ class Formater:
 
                 u_comment = self.lexicon.user_order['user_comment']
                 u_comment = (u_comment + order[2]
-                             if order[2] else u_comment + '\n')
+                             if order[2] else u_comment + ' -\n')
 
                 a_comment = self.lexicon.user_order['admin_comment']
                 a_comment = (a_comment + '\n' + order[3]
@@ -417,3 +418,10 @@ class Formater:
                                                  [back]],
                                        resize_keyboard=True)
         return keyboard
+
+    async def set_menu(self, bot: Bot):
+
+        menu_commands = [BotCommand(command=key, description=value)
+                         for key, value in self.lexicon.menu.items()]
+
+        await bot.set_my_commands(menu_commands)

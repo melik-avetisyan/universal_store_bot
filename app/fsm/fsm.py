@@ -91,3 +91,9 @@ class FSM_Admin_Setting(StatesGroup):
     showcase = State()
     admin = State()
     input = State()
+
+
+class FSM_Admin_Mailing(StatesGroup):
+
+    owerview = State()
+    input = State()

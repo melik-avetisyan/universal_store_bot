@@ -10,7 +10,9 @@ from app.db.connection import get_connection
 from app.middlewares.middleware import (FormaterMiddleware,
                                         SessionMiddleware,
                                         CutterMiddleWare,
-                                        )
+                                        MailMiddleware,
+                                        Formater, Lexicon)
+
 from app.handlers import (admin_category,
                           admin_product,
                           commands,
@@ -19,18 +21,21 @@ from app.handlers import (admin_category,
                           user_basket,
                           user_orders,
                           admin_orders,
-                          admin_setting)
+                          admin_setting,
+                          admin_mailing)
 
 
 async def main(config: Config):
 
     redis = Redis(host=config.redis.host)
     storage = RedisStorage(redis=redis)
+    formater = Formater(Lexicon())
 
     bot = Bot(token=config.tgbot.token)
     dp = Dispatcher(storage=storage)
 
     # dp.update.middleware(TestMiddleware())
+    dp.update.middleware(MailMiddleware())
     dp.update.middleware(CutterMiddleWare())
     dp.update.middleware(FormaterMiddleware())
     dp.update.middleware(SessionMiddleware())
@@ -40,6 +45,7 @@ async def main(config: Config):
     dp.include_router(admin_product.router)
     dp.include_router(admin_orders.router)
     dp.include_router(admin_setting.router)
+    dp.include_router(admin_mailing.router)
     dp.include_router(user_shopping.router)
     dp.include_router(user_setting.router)
     dp.include_router(user_basket.router)
@@ -47,5 +53,5 @@ async def main(config: Config):
 
     SessionFabric: async_sessionmaker[AsyncSession] = (
                                             await get_connection(config))
-
+    await formater.set_menu(bot)
     await dp.start_polling(bot, session_fabric=SessionFabric)

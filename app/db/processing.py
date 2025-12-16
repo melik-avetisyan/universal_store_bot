@@ -92,11 +92,11 @@ class DataBaseAbstract(ABC):
     async def add_one(self, table: str = None, instance=None,
                       **data: dict[str, str | None | int]) -> DeclarativeBase:
 
-        try:
+        if not instance:
+            table = self.tables[table]
+            instance = table(**data)
 
-            if not instance:
-                table = self.tables[table]
-                instance = table(**data)
+        async with self.session.begin():
 
             if data and 'id' in data and data['id'] is not None:
                 instance = await self.session.merge(instance)
@@ -105,18 +105,15 @@ class DataBaseAbstract(ABC):
 
             await self.session.commit()
             self.session.expunge(instance)
-            return instance
 
-        except Exception as e:
-            print('hello form add one', str(e))
-            await self.session.rollback()
-            raise
+        return instance
 
     async def add_many(self, table: str,
                        data: list[dict[str, int | float]] = None,
                        instances: list[DeclarativeBase] = None):
 
-        try:
+        async with self.session.begin():
+
             table = self.tables[table]
 
             if data:
@@ -126,14 +123,6 @@ class DataBaseAbstract(ABC):
 
             else:
                 self.session.add_all(*instances)
-
-            await self.session.commit()
-            self.session.expunge(instance)
-
-        except Exception as e:
-            print('hello form add one', str(e))
-            await self.session.rollback()
-            raise
 
     async def _delete(self, table, **fields_values):
 
@@ -205,7 +194,8 @@ class DataBaseProcessing(DataBaseAbstract):
 
         return new_role
 
-    async def recording(self, table: str = None, instance: DeclarativeBase = None,
+    async def recording(self, table: str = None,
+                        instance: DeclarativeBase = None,
                         **data) -> DeclarativeBase:
 
         if table == Table.USER:
@@ -222,7 +212,7 @@ class DataBaseProcessing(DataBaseAbstract):
             res = await self.add_one(table=table, **data)
 
         return res
-    
+
     async def change_field_by_id(self,
                                  table: str,
                                  id: int,
@@ -420,7 +410,7 @@ class DataBaseProcessing(DataBaseAbstract):
             if sale_condition:
 
                 table = self.tables['sale']
-                await self.session.execute(update(table), order_condition,)
+                await self.session.execute(update(table), sale_condition,)
 
             if sale_del_condition:
 

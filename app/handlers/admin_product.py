@@ -9,9 +9,7 @@ from app.db.processing import DataBaseProcessing
 from app.enums.enums import Table, Role, Window, Entity
 from app.filters.filters import RoleFilter, ProductInputValidation
 from app.fsm.fsm import FSM_Category, FSM_Product
-from sqlalchemy.exc import (
-    OperationalError, IntegrityError, TimeoutError
-)
+from sqlalchemy.exc import IntegrityError
 
 
 router = Router()
@@ -32,11 +30,25 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
     print('start category_owerview admin', log_state)
 
     state_state = await state.get_state()
+
     if state_state == FSM_Category.showcase:
 
         category_id = int(callback.data)
-        category_object = await dbp.get_instance(table=Table.CATEGORY,
-                                                 id=category_id)
+
+        try:
+            category_object = await dbp.get_instance(table=Table.CATEGORY,
+                                                     id=category_id)
+        except Exception as e:
+
+            keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+            text = formater.lexicon.base['base_err']
+            await callback.message.delete()
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+            await state.clear()
+            e.telegram_message = msg
+            raise e
+
         category = formater.to_dict(instance=category_object,
                                     template=Table.CATEGORY)
 
@@ -58,22 +70,22 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
 
             await dbp.recording(table=Table.PRODUCT, **product)
 
-        except IntegrityError as e:
-            print(str(e), 'hello form category_owerview')
+        except IntegrityError:
+
             await callback.answer(text=formater.lexicon.product['wrong'],
                                   show_alert=True)
             return None
 
-        except (OperationalError, TimeoutError, ConnectionError) as e:
-            print(str(e), 'hello form category_owerview')
-            await callback.answer(text=formater.lexicon.base['db_err'],
-                                  show_alert=True)
-            return None
+        except Exception as e:
 
-        except Exception:
-            await callback.answer(text=formater.lexicon.base['base_err'],
-                                  show_alert=True)
-            raise
+            keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+            text = formater.lexicon.base['base_err']
+            await callback.message.delete()
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+            await state.clear()
+            e.telegram_message = msg
+            raise e
 
     state_data = await state.get_data()
     category = state_data.get(Entity.CATEGORY)
@@ -82,9 +94,21 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
     text = formater.to_text(data=category, template=Entity.CATEGORY,
                             role=Role.USER)
 
-    products = await dbp.get_keyboard(table=Table.PRODUCT,
-                                      is_active=True,
-                                      category_id=category_id)
+    try:
+
+        products = await dbp.get_keyboard(table=Table.PRODUCT,
+                                          is_active=True,
+                                          category_id=category_id)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=products,
                                          default_kb='product_control',
@@ -142,8 +166,22 @@ async def widget(callback: CallbackQuery, state: FSMContext,
     elif state_state == FSM_Product.edit:
 
         product_id = int(callback.data)
-        product_object = await dbp.get_instance(table=Table.PRODUCT,
-                                                id=product_id)
+
+        try:
+
+            product_object = await dbp.get_instance(table=Table.PRODUCT,
+                                                    id=product_id)
+        except Exception as e:
+
+            keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+            text = formater.lexicon.base['base_err']
+            await callback.message.delete()
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+            await state.clear()
+            e.telegram_message = msg
+            raise e
+
         product = formater.to_dict(instance=product_object,
                                    template=Entity.PRODUCT)
 
@@ -180,6 +218,7 @@ async def edit_or_del_order(callback: CallbackQuery, formater: Formater,
 
     log_state = await state.get_data()
     print('start product eidt or del order admin', log_state)
+
     button = callback.data
     state_data = await state.get_data()
     category = state_data.get(Entity.CATEGORY)
@@ -187,9 +226,20 @@ async def edit_or_del_order(callback: CallbackQuery, formater: Formater,
 
     text = formater.lexicon.product[button]
 
-    product_objects = await dbp.get_keyboard(table=Table.PRODUCT,
-                                             category_id=category_id,
-                                             is_active=True)
+    try:
+        product_objects = await dbp.get_keyboard(table=Table.PRODUCT,
+                                                 category_id=category_id,
+                                                 is_active=True)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=product_objects,
                                          last_button='back',
@@ -208,47 +258,45 @@ async def edit_or_del_order(callback: CallbackQuery, formater: Formater,
 @router.callback_query(FSM_Product.delete)
 async def del_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                          formater: Formater, state: FSMContext):
+
     log_state = await state.get_data()
     print('start product del_processing admin', log_state)
+
     product_id = int(callback.data)
 
     try:
         await dbp.change_field_by_id(table=Table.PRODUCT, id=product_id,
                                      target_field='is_active', new_value=False)
 
-    except IntegrityError as e:
-        print(str(e), 'hello form delete_processing')
-        await callback.answer(text=formater.lexicon.category['wrong'],
-                              show_alert=True)
-        return None
+        state_data = await state.get_data()
+        category = state_data.get(Entity.CATEGORY)
+        category_id = category['id']
 
-    except (OperationalError, TimeoutError, ConnectionError) as e:
-        print(str(e), 'hello form delete_processing')
-        await callback.answer(text=formater.lexicon.base['db_err'],
-                              show_alert=True)
-        return None
+        text = callback.message.text
 
-    except Exception:
-        await callback.answer(text=formater.lexicon.base['base_err'],
-                              show_alert=True)
-        raise
+        product_objects = await dbp.get_keyboard(table=Table.PRODUCT,
+                                                 category_id=category_id,
+                                                 is_active=True)
+    except Exception as e:
 
-    state_data = await state.get_data()
-    category = state_data.get(Entity.CATEGORY)
-    category_id = category['id']
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
-    text = callback.message.text
-
-    product_objects = await dbp.get_keyboard(table=Table.PRODUCT,
-                                             category_id=category_id,
-                                             is_active=True)
     keyboard = formater.dynamic_keyboard(data=product_objects,
                                          last_button='back', case='delete')
 
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await callback.message.delete()
+
     log_state = await state.get_data()
     print('out product del_processing admin', log_state)
+
     return msg
 
 
@@ -465,21 +513,33 @@ async def view_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     category = state_data[Entity.CATEGORY]
     category_id = category['id']
 
-    products_id = await dbp.get_keyboard(table=Table.PRODUCT,
-                                         custom_columns=['id'],
-                                         category_id=category_id,
-                                         is_active=True)
+    try:
+        products_id = await dbp.get_keyboard(table=Table.PRODUCT,
+                                             custom_columns=['id'],
+                                             category_id=category_id,
+                                             is_active=True)
 
-    identity_map = [row[0] for row in products_id]
-    current_id = int(callback.data)
-    current_index = identity_map.index(current_id)
+        identity_map = [row[0] for row in products_id]
+        current_id = int(callback.data)
+        current_index = identity_map.index(current_id)
 
-    carousel = {}
-    carousel['identity_map'] = identity_map
-    carousel['current_index'] = current_index
+        carousel = {}
+        carousel['identity_map'] = identity_map
+        carousel['current_index'] = current_index
 
-    product_object = await dbp.get_instance(table=Table.PRODUCT,
-                                            id=current_id)
+        product_object = await dbp.get_instance(table=Table.PRODUCT,
+                                                id=current_id)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     product = formater.to_dict(instance=product_object,
                                template=Entity.PRODUCT)
     text = formater.to_text(data=product, template=Entity.PRODUCT,
@@ -548,8 +608,20 @@ async def view_reactions(callback: CallbackQuery, dbp: DataBaseProcessing,
     current_id = identity_map[current_index]
     current_id_str = str(current_id)
 
-    product_object = await dbp.get_instance(table=Table.PRODUCT,
-                                            id=current_id)
+    try:
+        product_object = await dbp.get_instance(table=Table.PRODUCT,
+                                                id=current_id)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.ADMIN)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     product = formater.to_dict(instance=product_object,
                                template=Entity.PRODUCT)
 

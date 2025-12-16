@@ -1,3 +1,5 @@
+import asyncio
+
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
@@ -11,9 +13,8 @@ from app.handlers.admin_category import Table, Window, Entity, Role
 from app.fsm.fsm import FSM_User_Setting
 from app.middlewares.functions import TailCutter
 
-from sqlalchemy.exc import (
-    OperationalError, IntegrityError, TimeoutError
-)
+from sqlalchemy.exc import IntegrityError
+
 
 router = Router()
 
@@ -30,7 +31,22 @@ async def main_setting(callback: CallbackQuery, formater: Formater,
     print('start main_setting', log_state_data, log_state_state)
 
     tg_id = callback.from_user.id
-    user_obj = await dbp.get_instance(table=Table.USER, tg_id=tg_id)
+
+    try:
+
+        user_obj = await dbp.get_instance(table=Table.USER, tg_id=tg_id)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     user = formater.to_dict(instance=user_obj, template=Entity.U_SETTING)
 
     text = formater.to_text(data=user, template=Entity.U_SETTING,
@@ -62,7 +78,22 @@ async def profile_owerview(callback: CallbackQuery, state: FSMContext,
     print('start profile_owerview', log_state_data, log_state_state)
 
     tg_id = callback.from_user.id
-    user_obj = await dbp.get_instance(table=Table.USER, tg_id=tg_id)
+
+    try:
+
+        user_obj = await dbp.get_instance(table=Table.USER, tg_id=tg_id)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
+
     user = formater.to_dict(instance=user_obj, template=Entity.U_SETTING)
 
     text = formater.to_text(data=user, template=Entity.U_SETTING,
@@ -117,14 +148,23 @@ async def profile_input_processing(message: Message, dbp: DataBaseProcessing,
     print('start input_processing', log_state_data, log_state_state)
 
     tg_id = message.from_user.id
-    user_obj = await dbp.get_instance(table=Table.USER, tg_id=tg_id)
-    user_id = getattr(user_obj, 'id')
 
     try:
+
+        user_obj = await dbp.get_instance(table=Table.USER, tg_id=tg_id)
+        user_id = getattr(user_obj, 'id')
+
         await dbp.change_field_by_id(table=Table.USER, id=user_id,
                                      target_field=field[0], new_value=field[1])
-    except Exception:
-        raise
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await tail_cutter()
+        msg = await message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     user = formater.to_dict(instance=user_obj, template=Entity.U_SETTING)
     user[field[0]] = field[1]
@@ -158,9 +198,21 @@ async def addresses_owerview(callback: CallbackQuery, formater: Formater,
 
     state_data = await state.get_data()
     user_id = state_data['user_id']
-    addresses = await dbp.get_keyboard(table=Table.ADDRESS,
-                                       user_id=user_id,
-                                       is_active=True)
+
+    try:
+        addresses = await dbp.get_keyboard(table=Table.ADDRESS,
+                                           user_id=user_id,
+                                           is_active=True)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     text = formater.show_addresses(data=addresses)
     keyboard = formater.common_keyboard(default_keyboard='address_setting',
@@ -189,9 +241,20 @@ async def delete_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
     state_data = await state.get_data()
     user_id = state_data['user_id']
 
-    addresses_objs = await dbp.get_keyboard(table=Table.ADDRESS,
-                                            user_id=user_id,
-                                            is_active=True)
+    try:
+        addresses_objs = await dbp.get_keyboard(table=Table.ADDRESS,
+                                                user_id=user_id,
+                                                is_active=True)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=addresses_objs,
                                          last_button='back',
@@ -219,15 +282,26 @@ async def delete_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
 
     address_id = int(callback.data)
 
-    await dbp.change_field_by_id(table=Table.ADDRESS, id=address_id,
-                                 target_field='is_active', new_value=False)
+    try:
+        await dbp.change_field_by_id(table=Table.ADDRESS, id=address_id,
+                                     target_field='is_active', new_value=False)
 
-    state_data = await state.get_data()
-    user_id = state_data['user_id']
+        state_data = await state.get_data()
+        user_id = state_data['user_id']
 
-    addresses_objs = await dbp.get_keyboard(table=Table.ADDRESS,
-                                            user_id=user_id,
-                                            is_active=True)
+        addresses_objs = await dbp.get_keyboard(table=Table.ADDRESS,
+                                                user_id=user_id,
+                                                is_active=True)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=addresses_objs,
                                          last_button='back',
@@ -258,9 +332,20 @@ async def edit_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
     state_data = await state.get_data()
     user_id = state_data['user_id']
 
-    addresses_objs = await dbp.get_keyboard(table=Table.ADDRESS,
-                                            user_id=user_id,
-                                            is_active=True)
+    try:
+        addresses_objs = await dbp.get_keyboard(table=Table.ADDRESS,
+                                                user_id=user_id,
+                                                is_active=True)
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await callback.message.delete()
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.dynamic_keyboard(data=addresses_objs,
                                          last_button='back',
@@ -295,9 +380,21 @@ async def add_address_reaction(callback: CallbackQuery, formater: Formater,
     else:
 
         address_id = int(callback.data)
-        address = await dbp.get_instance(table=Table.ADDRESS,
-                                         target_field='name',
-                                         id=address_id)
+
+        try:
+            address = await dbp.get_instance(table=Table.ADDRESS,
+                                             target_field='name',
+                                             id=address_id)
+        except Exception as e:
+
+            keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+            text = formater.lexicon.base['base_err']
+            await callback.message.delete()
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+            await state.clear()
+            e.telegram_message = msg
+            raise e
 
         text = address + formater.lexicon.user_setting['input']['edit_address']
 
@@ -344,33 +441,35 @@ async def address_input_processing(message: Message, dbp: DataBaseProcessing,
                                          target_field='name',
                                          new_value=address)
 
-    except IntegrityError as e:
+        await asyncio.sleep(0.2)
+        addresses = await dbp.get_keyboard(table=Table.ADDRESS,
+                                           user_id=user_id,
+                                           is_active=True)
 
-        print(str(e), 'address_input_processing integrity err')
+    except IntegrityError:
 
-    except (OperationalError, TimeoutError, ConnectionError, Exception) as e:
-
-        err_type = ('db_err' if isinstance(e, (OperationalError, TimeoutError,
-                    ConnectionError)) else 'base_err')
-
-        text = formater.lexicon.base[err_type] + '\n\n'
-        text += formater.lexicon.user_setting['input'][field[0]]
+        text = (formater.lexicon.user_setting['address_wrong'] +
+                formater.lexicon.user_setting['input']['add_address'])
         keyboard = formater.common_keyboard('back')
-
         await tail_cutter()
         msg = await message.answer(text=text, reply_markup=keyboard)
 
         log_state_data = await state.get_data()
         log_state_state = await state.get_state()
-        print('out_with_error add_address_reaction',
-              log_state_data, log_state_state)
+        print('out from integrity err address_input_processing',
+              log_state_data, log_state_state, '\n')
 
+        return msg
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await tail_cutter()
+        msg = await message.answer(text=text, reply_markup=keyboard)
+        await state.clear()
         e.telegram_message = msg
         raise e
-
-    addresses = await dbp.get_keyboard(table=Table.ADDRESS,
-                                       user_id=user_id,
-                                       is_active=True)
 
     text = formater.show_addresses(data=addresses)
     keyboard = formater.common_keyboard(default_keyboard='address_setting',

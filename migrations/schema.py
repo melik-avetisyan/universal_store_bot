@@ -43,11 +43,17 @@ class User(Base):
 
 class Address(Base):
     __tablename__ = 'address'
+    __table_args__ = (
+        Index('uq_address_name_active',
+              'name',
+              unique=True,
+              postgresql_where=text('is_active IS TRUE')),
+    )
 
     id = mapped_column(Integer, primary_key=True)
     user_id = mapped_column(Integer, ForeignKey('user_account.id'),
                             nullable=False)
-    name: Mapped[str] = mapped_column(unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(nullable=False)
     is_active: Mapped[bool] = mapped_column(default=True)
 
     user: Mapped['User'] = relationship(

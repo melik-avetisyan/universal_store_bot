@@ -12,6 +12,7 @@ class Entity(str, Enum):
     BASKET = 'basket'
     CAROUSEL = 'carousel'
     U_SETTING = 'user_setting'
+    A_MAILING = 'admin_mailing'
 
 
 class Window(str, Enum):
@@ -25,6 +26,7 @@ class Window(str, Enum):
     ORDER = 'order'
     ORDER_LIST = 'order_list'
     ORDER_CHANGE = 'order_change'
+    MAILING = 'mailing'
 
 
 class Table(str, Enum):

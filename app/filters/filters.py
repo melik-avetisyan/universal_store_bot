@@ -11,6 +11,17 @@ from app.fsm.fsm import (FSM_Category,
                          FSM_Admin_Order)
 
 
+class AdminFilter(BaseFilter):
+
+    async def __call__(self, event: Message | CallbackQuery,
+                       dbp: DataBaseProcessing):
+
+        admin_list = await dbp.get_admins()
+        tg_user_id = event.from_user.id
+
+        return tg_user_id in admin_list
+
+
 class RoleFilter(BaseFilter):
 
     def __init__(self, user_role: Role) -> bool:

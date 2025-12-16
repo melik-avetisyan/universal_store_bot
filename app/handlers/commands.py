@@ -2,15 +2,14 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
+from aiogram.filters import ChatMemberUpdatedFilter, KICKED
+from aiogram.types import ChatMemberUpdated
 
 from app.middlewares.functions import TailCutter
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.handlers.admin_category import Role, Table, Window
-from sqlalchemy.exc import (
-    OperationalError,
-    TimeoutError
-)
+
 from random import randint, uniform
 
 router = Router()
@@ -30,7 +29,7 @@ async def cmd_start_processing(message: Message, formater: Formater,
             user = await dbp.recording(table=Table.USER,
                                        tg_id=message.from_user.id)
 
-        except (TimeoutError, OperationalError) as e:
+        except (TimeoutError) as e:
             print(str(e),
                   'hello from handlers.commands.cmd_start')
             await tail_cutter()
@@ -53,7 +52,7 @@ async def cmd_start_processing(message: Message, formater: Formater,
         try:
             user_role = await dbp.switch_role(message.from_user.id)
 
-        except (TimeoutError, OperationalError) as e:
+        except (TimeoutError) as e:
             print(str(e),
                   'hello from handlers.commands.cmd_start')
             await tail_cutter()
@@ -102,23 +101,50 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
-    print('start to main', log_state_data, log_state_state)
-    user_role = await dbp.get_instance(table=Table.USER, target_field='role',
-                                       tg_id=callback.from_user.id)
+    print('[start to main]', log_state_data, log_state_state)
+
+    id_from_event = callback.from_user.id
+
+    try:
+
+        user_role = await dbp.get_instance(table=Table.USER,
+                                           target_field='role',
+                                           tg_id=id_from_event)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard='user')
+        text = formater.lexicon.base['base_err']
+        msg = await callback.message.answer(text=text,
+                                            reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise e
 
     keyboard = formater.common_keyboard(default_keyboard=user_role)
 
     if user_role == Role.ADMIN:
+
         text = formater.lexicon.man[Role.ADMIN][Window.START]
         link = None
         await state.clear()
+
     else:
-        window_object = await dbp.get_instance(table=Table.SETTING,
-                                               name='start')
+        try:
+            window_object = await dbp.get_instance(table=Table.SETTING,
+                                                   name='start')
+        except Exception as e:
+
+            keyboard = formater.common_keyboard(default_keyboard='admin')
+            text = formater.lexicon.base['base_err']
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+            await state.clear()
+            e.telegram_message = msg
+            raise e
+
         text, link = formater.user_setting_text(instance=window_object,
                                                 window=Window.START)
-
-    await callback.message.delete()
 
     if link:
         msg = await callback.message.answer_photo(photo=link,
@@ -127,11 +153,28 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
     else:
         msg = await callback.message.answer(text=text,
                                             reply_markup=keyboard)
+    await callback.message.delete()
     await state.set_state(state=None)
+
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
-    print('out to main', log_state_data, log_state_state)
+    print('[out to main]', log_state_data, log_state_state)
     return msg
+
+
+@router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=KICKED))
+async def member_control(event: ChatMemberUpdated, dbp: DataBaseProcessing):
+
+    print('[start member_control]')
+
+    tg_id = event.from_user.id
+
+    user_id = await dbp.get_instance(table=Table.USER, target_field='id',
+                                     tg_id=tg_id)
+
+    await dbp.change_field_by_id(table=Table.USER, id=user_id,
+                                 target_field='is_active',
+                                 new_value=False)
 
 
 @router.message(Command('test'))
@@ -199,3 +242,11 @@ async def testing2(message: Message, dbp: DataBaseProcessing,
         await dbp.recording(table=Table.ORDER, address_id=1,
                             user_id=1, user_comment='to_del',
                             status=status)
+
+
+@router.message(Command('test3'))
+async def testing3(message: Message, dbp: DataBaseProcessing,
+                   formater: Formater, tail_cutter: TailCutter):
+
+    user = await dbp.add_one(table=Table.USER, tg_id=15)
+    print(user)
