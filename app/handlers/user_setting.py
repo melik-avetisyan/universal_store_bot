@@ -45,7 +45,7 @@ async def main_setting(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     user = formater.to_dict(instance=user_obj, template=Entity.U_SETTING)
 
@@ -92,7 +92,7 @@ async def profile_owerview(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     user = formater.to_dict(instance=user_obj, template=Entity.U_SETTING)
 
@@ -164,7 +164,7 @@ async def profile_input_processing(message: Message, dbp: DataBaseProcessing,
         msg = await message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     user = formater.to_dict(instance=user_obj, template=Entity.U_SETTING)
     user[field[0]] = field[1]
@@ -212,7 +212,7 @@ async def addresses_owerview(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     text = formater.show_addresses(data=addresses)
     keyboard = formater.common_keyboard(default_keyboard='address_setting',
@@ -254,7 +254,7 @@ async def delete_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=addresses_objs,
                                          last_button='back',
@@ -301,7 +301,7 @@ async def delete_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=addresses_objs,
                                          last_button='back',
@@ -345,7 +345,7 @@ async def edit_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=addresses_objs,
                                          last_button='back',
@@ -394,7 +394,7 @@ async def add_address_reaction(callback: CallbackQuery, formater: Formater,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
         text = address + formater.lexicon.user_setting['input']['edit_address']
 
@@ -469,7 +469,7 @@ async def address_input_processing(message: Message, dbp: DataBaseProcessing,
         msg = await message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     text = formater.show_addresses(data=addresses)
     keyboard = formater.common_keyboard(default_keyboard='address_setting',

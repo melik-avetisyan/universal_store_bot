@@ -47,7 +47,7 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
         category = formater.to_dict(instance=category_object,
                                     template=Table.CATEGORY)
@@ -85,7 +85,7 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
     state_data = await state.get_data()
     category = state_data.get(Entity.CATEGORY)
@@ -108,7 +108,7 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=products,
                                          default_kb='product_control',
@@ -180,7 +180,7 @@ async def widget(callback: CallbackQuery, state: FSMContext,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
         product = formater.to_dict(instance=product_object,
                                    template=Entity.PRODUCT)
@@ -239,7 +239,7 @@ async def edit_or_del_order(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=product_objects,
                                          last_button='back',
@@ -286,7 +286,7 @@ async def del_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=product_objects,
                                          last_button='back', case='delete')
@@ -538,7 +538,7 @@ async def view_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     product = formater.to_dict(instance=product_object,
                                template=Entity.PRODUCT)
@@ -620,7 +620,7 @@ async def view_reactions(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     product = formater.to_dict(instance=product_object,
                                template=Entity.PRODUCT)

@@ -7,3 +7,4 @@ __pycache__/
 .postgres_data/
 testing1.py
 testing2.py
+log_journal/

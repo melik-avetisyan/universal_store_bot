@@ -1,6 +1,12 @@
+import logging
 from asyncio import sleep
 from aiogram import Bot
-import traceback
+from config.log_config import mailing_handler
+
+
+logger = logging.getLogger(__name__)
+logger.addHandler(mailing_handler)
+
 
 class Mailer:
 
@@ -31,7 +37,9 @@ class Mailer:
                     good_chat.append(chat)
 
                 except Exception:
-                    print('logging', traceback.format_exc())
+                    logger.error(f'Mailing exception data: chat_id={chat} '
+                                 f'text={text}, photo={photo}\n',
+                                 exc_info=True)
                     bad_chat.append(chat)
 
             await sleep(1)

@@ -41,7 +41,7 @@ async def admin_setting_owerview(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     admins_str = (str(id) for id in admins)
     admin_text = '-' if not admins else '\n'.join(admins_str)
@@ -94,7 +94,7 @@ async def show_window(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     text, link = formater.user_setting_text(instance=window_obj,
                                             window=window)
@@ -183,7 +183,7 @@ async def del_pocessing(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     text, link = formater.user_setting_text(instance=window_obj,
                                             window=window)
@@ -248,7 +248,7 @@ async def input_processing(message: Message, dbp: DataBaseProcessing,
         msg = await message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     text, link = formater.user_setting_text(instance=window_obj,
                                             window=window)
@@ -324,7 +324,7 @@ async def admin_change(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     admins_str = (str(id) for id in admins)
     admin_list = '-' if not admins else '\n'.join(admins_str)
@@ -374,7 +374,7 @@ async def process_user_shared(message: Message, dbp: DataBaseProcessing,
         msg = await message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     admins_str = (str(id) for id in admins)
     admin_list = '-' if not admins else '\n'.join(admins_str)
@@ -415,7 +415,7 @@ async def a_setting_owerview(message: Message, formater: Formater,
         msg = await message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     admins_str = (str(id) for id in admins)
     admin_text = '-' if not admins else '\n'.join(admins_str)

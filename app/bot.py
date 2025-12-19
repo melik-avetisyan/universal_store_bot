@@ -11,6 +11,8 @@ from app.middlewares.middleware import (FormaterMiddleware,
                                         SessionMiddleware,
                                         CutterMiddleWare,
                                         MailMiddleware,
+                                        TimeMiddleware,
+                                        BaseLoggerMiddleware,
                                         Formater, Lexicon)
 
 from app.handlers import (admin_category,
@@ -34,7 +36,8 @@ async def main(config: Config):
     bot = Bot(token=config.tgbot.token)
     dp = Dispatcher(storage=storage)
 
-    # dp.update.middleware(TestMiddleware())
+    dp.update.middleware(TimeMiddleware())
+    dp.update.middleware(BaseLoggerMiddleware())
     dp.update.middleware(MailMiddleware())
     dp.update.middleware(CutterMiddleWare())
     dp.update.middleware(FormaterMiddleware())

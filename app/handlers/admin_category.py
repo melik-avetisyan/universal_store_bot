@@ -64,7 +64,7 @@ async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
     text = formater.lexicon.man[Role.ADMIN][Window.SHOWCASE]
 
@@ -80,7 +80,7 @@ async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=categories,
                                          default_kb='category_control',
@@ -121,7 +121,7 @@ async def edit_or_del_order(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=category_objects,
                                          last_button='back',
@@ -171,7 +171,7 @@ async def delete_processing(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=categories,
                                          last_button='back',
@@ -219,7 +219,7 @@ async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
         category = formater.to_dict(instance=category_object,
                                     template=Entity.CATEGORY)

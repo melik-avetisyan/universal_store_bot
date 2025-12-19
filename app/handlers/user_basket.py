@@ -56,7 +56,7 @@ async def basket_owerview(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     user_name = user.get('name', None)
     user_phone = user.get('phone', None)
@@ -149,7 +149,7 @@ async def registration_reaction(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     user_name = user.get('name', None)
     user_phone = user.get('phone', None)
@@ -280,7 +280,7 @@ async def basket_input_processing(message: Message, dbp: DataBaseProcessing,
         msg = await message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -338,7 +338,7 @@ async def address_choose_reaction(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=addresses, last_button='back')
     text = formater.lexicon.basket['choose_address']
@@ -420,7 +420,7 @@ async def carousel_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     product = formater.to_dict(instance=product_obj, template=Entity.PRODUCT)
     text = formater.to_text(data=product, template=Entity.PRODUCT,
@@ -490,7 +490,7 @@ async def carousel_reaction(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     product = formater.to_dict(instance=product_obj, template=Entity.PRODUCT)
     text = formater.to_text(data=product, template=Entity.PRODUCT,
@@ -605,7 +605,7 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()

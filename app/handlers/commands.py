@@ -1,3 +1,5 @@
+import logging
+
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
@@ -11,6 +13,12 @@ from app.db.processing import DataBaseProcessing
 from app.handlers.admin_category import Role, Table, Window
 
 from random import randint, uniform
+from config.log_config import console_handler
+
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 router = Router()
 
@@ -20,8 +28,9 @@ async def cmd_start_processing(message: Message, formater: Formater,
                                state: FSMContext, dbp: DataBaseProcessing,
                                tail_cutter: TailCutter):
 
-    log_state = await state.get_data()
-    print('start cmd_start/restart/change_role', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     if message.text in ('/start', '/restart'):
 
@@ -42,14 +51,14 @@ async def cmd_start_processing(message: Message, formater: Formater,
             await tail_cutter()
             msg = await message.answer(text=formater.lexicon.base['base_err'])
             e.telegram_message = msg
-            raise e
+            raise
 
         user_role = user.role
 
     # добавить зависимость от пароля из setting
     if message.text.startswith('/change_role'):
-
         try:
+            1/0
             user_role = await dbp.switch_role(message.from_user.id)
 
         except (TimeoutError) as e:
@@ -65,7 +74,7 @@ async def cmd_start_processing(message: Message, formater: Formater,
             await tail_cutter()
             msg = await message.answer(text=formater.lexicon.base['base_err'])
             e.telegram_message = msg
-            raise e
+            raise
 
     keyboard = formater.common_keyboard(default_keyboard=user_role)
 
@@ -90,8 +99,11 @@ async def cmd_start_processing(message: Message, formater: Formater,
                                    reply_markup=keyboard)
 
     await state.clear()
-    log_state = await state.get_data()
-    print('out cmd_start/restart/change_role', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -99,9 +111,9 @@ async def cmd_start_processing(message: Message, formater: Formater,
 async def to_main(callback: CallbackQuery, state: FSMContext,
                   formater: Formater, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start to main]', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     id_from_event = callback.from_user.id
 
@@ -119,7 +131,7 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.common_keyboard(default_keyboard=user_role)
 
@@ -141,7 +153,7 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
         text, link = formater.user_setting_text(instance=window_object,
                                                 window=Window.START)
@@ -156,9 +168,10 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
     await callback.message.delete()
     await state.set_state(state=None)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out to main]', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 

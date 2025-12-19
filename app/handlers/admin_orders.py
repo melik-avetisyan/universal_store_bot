@@ -45,7 +45,7 @@ async def admin_orders_owerview(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     text = formater.admin_orders_stat(orders_stat)
     text += formater.lexicon.man[Role.ADMIN][Window.ORDER]
@@ -132,7 +132,7 @@ async def order_list_prepare(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -203,7 +203,7 @@ async def order_list_processing(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard,
                                              page=page,
@@ -259,7 +259,7 @@ async def show_order(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     raw_baskets = [raw_basket]
     baskets = formater.to_basket(raw_baskets=raw_baskets)
@@ -305,7 +305,7 @@ async def change_order_prepare(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     raw_baskets = [raw_basket]
     baskets = formater.to_basket(raw_baskets=raw_baskets)
@@ -686,7 +686,7 @@ async def save_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()

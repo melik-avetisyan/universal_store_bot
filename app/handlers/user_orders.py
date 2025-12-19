@@ -45,7 +45,7 @@ async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
         msg = await callback.message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     baskets = formater.to_basket(raw_baskets)
 
@@ -120,7 +120,7 @@ async def cancel_processing(callback: CallbackQuery, formater: Formater,
         msg = await callback.message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -182,7 +182,7 @@ async def show_close_prepare(callback: CallbackQuery,
         msg = await callback.message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     log_state_data = await state.get_data()
     log_state_state = await state.get_state()
@@ -237,7 +237,7 @@ async def show_close_processing(callback: CallbackQuery, formater: Formater,
         msg = await callback.message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.to_orders_dynamic_kb(data=raw_keyboard, page=page,
                                              book=book, case=Role.USER)
@@ -276,7 +276,7 @@ async def show_close_order(callback: CallbackQuery, formater: Formater,
         msg = await callback.message.answer(text=text, reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     raw_baskets = [raw_basket]
     baskets = formater.to_basket(raw_baskets=raw_baskets)

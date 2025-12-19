@@ -8,7 +8,7 @@ from app.middlewares.functions import TailCutter
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.enums.enums import Role, Window, Table
-from app.filters.filters import TextLinkValidation, AdminFilter, RoleFilter
+from app.filters.filters import TextLinkValidation, RoleFilter  # , AdminFilter
 from app.fsm.fsm import FSM_Admin_Mailing
 from app.mailing.mailing import Mailer
 
@@ -17,8 +17,8 @@ router = Router()
 router.message.filter(RoleFilter(Role.ADMIN))
 router.callback_query.filter(RoleFilter(Role.ADMIN))
 
-router.message.filter(AdminFilter())
-router.callback_query.filter(AdminFilter())
+# router.message.filter(AdminFilter())
+# router.callback_query.filter(AdminFilter())
 
 
 @router.callback_query(StateFilter(default_state,
@@ -54,7 +54,7 @@ async def mailing_owerview(callback: CallbackQuery, dbp: DataBaseProcessing,
                                                 reply_markup=keyboard)
             await state.clear()
             e.telegram_message = msg
-            raise e
+            raise
 
         active_users_lst = [int(row[0]) for row in active_users_lst]
 
@@ -258,7 +258,7 @@ async def start_mailing(callback: CallbackQuery, state: FSMContext,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     active_users = len(addressee)
 

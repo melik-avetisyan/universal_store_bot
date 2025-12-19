@@ -45,7 +45,7 @@ async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=categories,
                                          last_button='to_main')
@@ -107,7 +107,7 @@ async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     keyboard = formater.dynamic_keyboard(data=products,
                                          last_button='back')
@@ -167,7 +167,7 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     identity_map = [row[0] for row in products]
     current_index = identity_map.index(current_id)
@@ -257,7 +257,7 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
                                             reply_markup=keyboard)
         await state.clear()
         e.telegram_message = msg
-        raise e
+        raise
 
     product = formater.to_dict(instance=product_object,
                                template=Entity.PRODUCT)

@@ -1,21 +1,30 @@
 import time
+import logging
 
 from collections.abc import Awaitable, Callable
 from typing import Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.exc import SQLAlchemyError
 
 from aiogram.fsm.context import FSMContext
 from aiogram import BaseMiddleware, Bot
-from aiogram.types import TelegramObject, Message
+from aiogram.types import TelegramObject, Message, CallbackQuery, Update
 
 from app.db.processing import DataBaseProcessing
 from app.middlewares.functions import TailCutter, plug
 from app.keyboards_text.formater import Formater
 from app.lexicon.lexicon import Lexicon
 from app.mailing.mailing import Mailer
+from config.log_config import alchemy_handler, base_handler
 
 
-class TestMiddleware(BaseMiddleware):
+alchemy_logger = logging.getLogger('alchemy')
+alchemy_logger.addHandler(alchemy_handler)
+base_logger = logging.getLogger('base')
+base_logger.addHandler(base_handler)
+
+
+class TimeMiddleware(BaseMiddleware):
 
     async def __call__(
             self,
@@ -25,9 +34,14 @@ class TestMiddleware(BaseMiddleware):
             data: dict[str, Any]
     ) -> Any:
 
-        print(event)
+        start = time.time()
 
-        await handler(event, data)
+        result = await handler(event, data)
+
+        delta = time.time() - start
+        print(f'\nupdate was handling for {delta:.3f}s\n')
+
+        return result
 
 
 class MailMiddleware(BaseMiddleware):
@@ -94,7 +108,7 @@ class SessionMiddleware(BaseMiddleware):
                     chat_id = event.chat.id
                     await state.update_data(msg={'msg_id': msg_id,
                                                  'chat_id': chat_id})
-                raise e
+                raise
 
             finally:
                 await session.close()
@@ -131,3 +145,50 @@ class CutterMiddleWare(BaseMiddleware):
             await state.update_data(msg={'msg_id': msg_id, 'chat_id': chat_id})
 
         return event
+
+
+class BaseLoggerMiddleware(BaseMiddleware):
+
+    async def __call__(
+            self,
+            handler: Callable[[TelegramObject, Dict[str, Any]],
+                              Awaitable[Any]],
+            event: TelegramObject,
+            data: Dict[str, Any]
+            ) -> Any:
+
+        try:
+            result = await handler(event, data)
+
+        except Exception as e:
+
+            log_data = {}
+
+            state: FSMContext = data.get('state')
+
+            if state:
+                log_data['state_data'] = await state.get_data()
+                log_data['state_state'] = await state.get_state()
+
+            if isinstance(event, Update):
+                real_event = (event.message or
+                              event.callback_query or event.edited_message)
+
+                if isinstance(real_event, (Message, CallbackQuery)):
+                    log_data['event'] = real_event.model_dump_json(
+                        exclude_none=True)
+
+            if isinstance(e, SQLAlchemyError):
+                log_data['statement'] = getattr(e, 'statement', None)
+                log_data['params'] = getattr(e, 'params', None)
+                log_data['orig_error'] = (str(e.orig) if hasattr(e, 'orig')
+                                          else None)
+
+                alchemy_logger.error(f'exception data {log_data}',
+                                     exc_info=True)
+            else:
+                base_logger.error(f'exception data {log_data}',
+                                  exc_info=True)
+            raise
+
+        return result
