@@ -7,7 +7,7 @@ from sqlalchemy import Integer, ForeignKey, BigInteger, Date, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.ext.asyncio import AsyncAttrs, create_async_engine
 from config.config import load_config, Config
-from app.enums.enums import Role
+from app.enums.enums import Role, Status
 
 config: Config = load_config()
 
@@ -121,7 +121,7 @@ class Product(Base):
     def __repr__(self):
         return f"Product(id={self.id}, category_id={self.category_id}, " \
                f"name={self.name}, price={self.price}, " \
-               f"stock_in={self.stock_in}, unit={self.unit})"
+               f"stock_in={self.in_stock}, unit={self.unit})"
 
 
 class Order(Base):
@@ -134,7 +134,7 @@ class Order(Base):
                             nullable=False)
     user_comment: Mapped[str | None]
     admin_comment: Mapped[str | None]
-    status: Mapped[str]
+    status: Mapped[str] = mapped_column(default=Status.NEW.value)
     created_at: Mapped[datetime] = mapped_column(
         Date,
         server_default=func.current_date())
@@ -181,7 +181,7 @@ class Sale(Base):
 
     def __repr__(self):
         return f"Sale(id={self.id}, сust_order_id={self.сustomer_order_id}," \
-               f"product_id={self.product_id}, amount={self.amount}"
+               f"product_id={self.product_id}, amount={self.amount})"
 
 
 class Setting(Base):

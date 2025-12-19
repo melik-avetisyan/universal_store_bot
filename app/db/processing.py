@@ -378,7 +378,7 @@ class DataBaseProcessing(DataBaseAbstract):
 
         return result
 
-    async def update_order(self, to_change):
+    async def order_update(self, to_change):
 
         order_condition = []
         sale_condition = []
@@ -418,3 +418,53 @@ class DataBaseProcessing(DataBaseAbstract):
                 stmt = (delete(table).
                         where(table.id.in_(sale_del_condition)))
                 await self.session.execute(stmt)
+
+    async def order_create(self,
+                           address_id: int,
+                           user_id: int,
+                           user_comment: str,
+                           basket: dict[str, list[float, str, int, str]]
+                           ) -> tuple[bool, int]:
+
+        order = self.tables['order']
+        sale = self.tables['sale']
+        product = self.tables['product']
+
+        async with self.session.begin():
+
+            order_instance = order(address_id=address_id,
+                                   user_id=user_id,
+                                   user_comment=user_comment)
+
+            self.session.add(order_instance)
+            await self.session.flush()
+
+            order_id = order_instance.id
+
+            sale_rows = []
+
+            for product_id, basket_row in basket.items():
+
+                id = int(product_id)
+                stmt = select(product).where(product.id == id)
+                product_inst = await self.session.scalar(stmt)
+
+                if product_inst.in_stock is True:
+
+                    sale_record = {
+                        'сustomer_order_id': order_id,
+                        'product_id': id,
+                        'amount': basket_row[0],
+                        'cost': basket_row[2]
+                    }
+                    sale_row = sale(**sale_record)
+                    sale_rows.append(sale_row)
+
+            if not sale_rows:
+                await self.session.rollback()
+                return (False, order_id)
+
+            else:
+                self.session.add_all(sale_rows)
+                await self.session.commit()
+                return (True, order_id)

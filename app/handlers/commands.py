@@ -58,7 +58,6 @@ async def cmd_start_processing(message: Message, formater: Formater,
     # добавить зависимость от пароля из setting
     if message.text.startswith('/change_role'):
         try:
-            1/0
             user_role = await dbp.switch_role(message.from_user.id)
 
         except (TimeoutError) as e:
@@ -178,8 +177,6 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
 @router.my_chat_member(ChatMemberUpdatedFilter(member_status_changed=KICKED))
 async def member_control(event: ChatMemberUpdated, dbp: DataBaseProcessing):
 
-    print('[start member_control]')
-
     tg_id = event.from_user.id
 
     user_id = await dbp.get_instance(table=Table.USER, target_field='id',
@@ -192,7 +189,7 @@ async def member_control(event: ChatMemberUpdated, dbp: DataBaseProcessing):
 
 @router.message(Command('test'))
 async def testing(message: Message, dbp: DataBaseProcessing,
-                  formater: Formater, tail_cutter: TailCutter):
+                  formater: Formater):
 
     statuses = ['new', 'accept', 'delivered', 'canceled_admin',
                 'canceled_user']
@@ -260,6 +257,9 @@ async def testing2(message: Message, dbp: DataBaseProcessing,
 @router.message(Command('test3'))
 async def testing3(message: Message, dbp: DataBaseProcessing,
                    formater: Formater, tail_cutter: TailCutter):
+    basket = {'2': [1.0, 'сарделька', 200, 'кг.'],
+              '3': [1.2, 'докторская', 300, 'кг.'],
+              '1': [3.0, 'сосиска', 100, 'кг.']}
 
-    user = await dbp.add_one(table=Table.USER, tg_id=15)
-    print(user)
+    await dbp.order_create(address_id=1, user_id=1, user_comment='rr',
+                           basket=basket)

@@ -620,7 +620,7 @@ async def save_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                                   show_alert=True)
             return None
 
-        await dbp.update_order(to_change=to_change)
+        await dbp.order_update(to_change=to_change)
 
         if old_status == Status.NEW and new_status in (Status.ACCEPT,
                                                        Status.CANCELED_ADM):

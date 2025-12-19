@@ -1,3 +1,5 @@
+import logging
+
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
@@ -7,10 +9,16 @@ from aiogram.fsm.state import default_state
 from app.filters.filters import ProfileInputValidation
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
-from app.enums.enums import Table, Entity, Role, Status, Window
+from app.enums.enums import Table, Entity, Role, Window
 from app.fsm.fsm import FSM_User_Shopping, FSM_Basket
 from app.middlewares.functions import TailCutter
 from app.mailing.mailing import Mailer
+from config.log_config import console_handler
+
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 
 router = Router()
@@ -29,9 +37,9 @@ router = Router()
 async def basket_owerview(callback: CallbackQuery, formater: Formater,
                           dbp: DataBaseProcessing, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start basket_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
 
@@ -113,9 +121,9 @@ async def basket_owerview(callback: CallbackQuery, formater: Formater,
     await state.set_state(FSM_Basket.owerview)
     await state.update_data(carousel={}, basket={**basket})
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out basket_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -124,9 +132,9 @@ async def basket_owerview(callback: CallbackQuery, formater: Formater,
 async def registration_reaction(callback: CallbackQuery, formater: Formater,
                                 state: FSMContext, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start registration_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     tg_id = callback.from_user.id
 
@@ -170,9 +178,9 @@ async def registration_reaction(callback: CallbackQuery, formater: Formater,
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out registration_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -186,9 +194,9 @@ async def basket_input_processing(message: Message, dbp: DataBaseProcessing,
                                   formater: Formater, state: FSMContext,
                                   tail_cutter: TailCutter, field: list[str]):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start basket_input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
         tg_id = message.from_user.id
@@ -282,9 +290,9 @@ async def basket_input_processing(message: Message, dbp: DataBaseProcessing,
         e.telegram_message = msg
         raise
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out basket_input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -293,9 +301,9 @@ async def basket_input_processing(message: Message, dbp: DataBaseProcessing,
 async def comment_reaction(callback: CallbackQuery, state: FSMContext,
                            formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start comment_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     text = formater.lexicon.basket['input']['comment']
     keyboard = formater.common_keyboard('comment', 'back')
@@ -304,9 +312,9 @@ async def comment_reaction(callback: CallbackQuery, state: FSMContext,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Basket.comment_add)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out comment_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -315,9 +323,9 @@ async def comment_reaction(callback: CallbackQuery, state: FSMContext,
 async def address_choose_reaction(callback: CallbackQuery, formater: Formater,
                                   dbp: DataBaseProcessing, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start address_choose_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     tg_id = int(callback.from_user.id)
 
@@ -347,9 +355,9 @@ async def address_choose_reaction(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Basket.choose_address)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out address_choose_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -358,9 +366,9 @@ async def address_choose_reaction(callback: CallbackQuery, formater: Formater,
 async def edit_choose(callback: CallbackQuery, formater: Formater,
                       state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start edit_choose', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     basket = state_data.get(Entity.BASKET)
@@ -379,9 +387,9 @@ async def edit_choose(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Basket.edit_choose)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out edit_choose', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -390,9 +398,9 @@ async def edit_choose(callback: CallbackQuery, formater: Formater,
 async def carousel_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
                            formater: Formater, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start carousel_prepare', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     basket = state_data[Entity.BASKET]
@@ -438,9 +446,9 @@ async def carousel_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.update_data(carousel={**carousel})
     await state.set_state(FSM_Basket.edit_carousel)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out carousel_prepare', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -449,9 +457,9 @@ async def carousel_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def carousel_reaction(callback: CallbackQuery, state: FSMContext,
                             formater: Formater, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start carousel_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     if callback.data in (['amount', 'product_counter']):
         await callback.answer()
@@ -517,9 +525,9 @@ async def carousel_reaction(callback: CallbackQuery, state: FSMContext,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.update_data(carousel={**carousel}, basket={**basket})
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out carousel_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -529,9 +537,9 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
                           dbp: DataBaseProcessing, formater: Formater,
                           mailer: Mailer):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start save_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
 
@@ -558,24 +566,23 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
 
         comment = state_data.get('comment')
 
-        order = await dbp.recording(table=Table.ORDER,
-                                    address_id=address_id,
-                                    user_id=user_id,
-                                    user_comment=comment,
-                                    status=Status.NEW.value)
+        result, order_id = await dbp.order_create(
+                                        address_id=address_id,
+                                        user_id=user_id,
+                                        user_comment=comment,
+                                        basket=basket)
+        if result:
+            admins = await dbp.get_admins()
+            service_text = formater.lexicon.basket['new_order']
+            await mailer.mailing(destination=admins, text=service_text)
 
-        order_id = order.id
-        sale_list = formater.to_sale_table(basket, order_id)
-
-        await dbp.add_many(table=Table.SALE, data=sale_list)
-
-        admins = await dbp.get_admins()
-        service_text = formater.lexicon.basket['new_order']
-        await mailer.mailing(destination=admins, text=service_text)
-
-        alert = (formater.lexicon.user_order['success']
-                 .format(order_id=order_id))
-        await callback.answer(text=alert, show_alert=True)
+            alert = (formater.lexicon.user_order['success']
+                     .format(order_id=order_id))
+            await callback.answer(text=alert, show_alert=True)
+        else:
+            alert = (formater.lexicon.user_order['fail']
+                     .format(order_id=order_id))
+            await callback.answer(text=alert, show_alert=True)
 
         window_object = await dbp.get_instance(table=Table.SETTING,
                                                name='start')
@@ -607,8 +614,8 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
         e.telegram_message = msg
         raise
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out save_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

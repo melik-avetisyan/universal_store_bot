@@ -162,32 +162,32 @@ class BaseLoggerMiddleware(BaseMiddleware):
 
         except Exception as e:
 
-            log_data = {}
+            _log_data = {}
 
             state: FSMContext = data.get('state')
 
             if state:
-                log_data['state_data'] = await state.get_data()
-                log_data['state_state'] = await state.get_state()
+                _log_data['state_data'] = await state.get_data()
+                _log_data['state_state'] = await state.get_state()
 
             if isinstance(event, Update):
                 real_event = (event.message or
                               event.callback_query or event.edited_message)
 
                 if isinstance(real_event, (Message, CallbackQuery)):
-                    log_data['event'] = real_event.model_dump_json(
+                    _log_data['event'] = real_event.model_dump_json(
                         exclude_none=True)
 
             if isinstance(e, SQLAlchemyError):
-                log_data['statement'] = getattr(e, 'statement', None)
-                log_data['params'] = getattr(e, 'params', None)
-                log_data['orig_error'] = (str(e.orig) if hasattr(e, 'orig')
-                                          else None)
+                _log_data['statement'] = getattr(e, 'statement', None)
+                _log_data['params'] = getattr(e, 'params', None)
+                _log_data['orig_error'] = (str(e.orig) if hasattr(e, 'orig')
+                                           else None)
 
-                alchemy_logger.error(f'exception data {log_data}',
+                alchemy_logger.error(f'exception data {_log_data}',
                                      exc_info=True)
             else:
-                base_logger.error(f'exception data {log_data}',
+                base_logger.error(f'exception data {_log_data}',
                                   exc_info=True)
             raise
 
