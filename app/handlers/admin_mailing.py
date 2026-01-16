@@ -11,7 +11,13 @@ from app.enums.enums import Role, Window, Table
 from app.filters.filters import TextLinkValidation, RoleFilter  # , AdminFilter
 from app.fsm.fsm import FSM_Admin_Mailing
 from app.mailing.mailing import Mailer
+from config.log_config import console_handler
+import logging
 
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 router = Router()
 router.message.filter(RoleFilter(Role.ADMIN))
@@ -28,9 +34,9 @@ router.callback_query.filter(RoleFilter(Role.ADMIN))
 async def mailing_owerview(callback: CallbackQuery, dbp: DataBaseProcessing,
                            formater: Formater, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start mailing_owerview]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     mailing_data = state_data.get('mailing_data', None)
@@ -93,9 +99,9 @@ async def mailing_owerview(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.update_data(mailing_data={**mailing_data},
                             active_users_lst=active_users_lst)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out mailing_owerview]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -105,9 +111,9 @@ async def mailing_owerview(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def input_prepare(callback: CallbackQuery, formater: Formater,
                         state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start input_prepare]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     field = callback.data
     await state.update_data(field=field)
@@ -123,9 +129,9 @@ async def input_prepare(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Admin_Mailing.input)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out input_prepare]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -135,9 +141,9 @@ async def input_processing(message: Message, formater: Formater,
                            state: FSMContext, tail_cutter: TailCutter,
                            result: str):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start input_processing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     field = state_data['field']
@@ -174,9 +180,10 @@ async def input_processing(message: Message, formater: Formater,
     await state.set_state(FSM_Admin_Mailing.owerview)
     await state.update_data(mailing_data={**mailing_data})
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out input_processing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -184,10 +191,9 @@ async def input_processing(message: Message, formater: Formater,
 async def wrong_input_processing(message: Message, state: FSMContext,
                                  tail_cutter: TailCutter, formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start wrong_input_processing]', log_state_data, log_state_state,
-          '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     field = state_data['field']
@@ -203,10 +209,9 @@ async def wrong_input_processing(message: Message, state: FSMContext,
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out wrong_input_processing]', log_state_data, log_state_state,
-          '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -217,9 +222,9 @@ async def start_mailing(callback: CallbackQuery, state: FSMContext,
                         formater: Formater, mailer: Mailer,
                         dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start start_mailing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     addressee = state_data['active_users_lst']
@@ -279,8 +284,8 @@ async def start_mailing(callback: CallbackQuery, state: FSMContext,
 
     await state.set_state(FSM_Admin_Mailing.owerview)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out start_mailing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

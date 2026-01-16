@@ -20,7 +20,6 @@ logger = logging.getLogger(__name__)
 logger.addHandler(console_handler)
 logger.setLevel(logging.INFO)
 
-
 router = Router()
 
 
@@ -90,7 +89,6 @@ async def basket_owerview(callback: CallbackQuery, formater: Formater,
         if len(addresses) > 1 and not address_id:
             address_text = formater.lexicon.basket['choose_address']
         elif len(addresses) > 1 and address_id:
-            print(addresses)
             address_text = [row[1] for row in addresses
                             if row[0] == address_id][0]
         elif len(addresses) == 1:

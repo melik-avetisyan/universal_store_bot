@@ -10,7 +10,13 @@ from app.enums.enums import Table, Role, Window, Entity
 from app.filters.filters import RoleFilter, ProductInputValidation
 from app.fsm.fsm import FSM_Category, FSM_Product
 from sqlalchemy.exc import IntegrityError
+from config.log_config import console_handler
+import logging
 
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 router = Router()
 router.message.filter(RoleFilter(Role.ADMIN))
@@ -26,8 +32,9 @@ router.callback_query.filter(RoleFilter(Role.ADMIN))
 async def category_owerview(callback: CallbackQuery, state: FSMContext,
                             formater: Formater, dbp: DataBaseProcessing):
 
-    log_state = await state.get_data()
-    print('start category_owerview admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_state = await state.get_state()
 
@@ -129,8 +136,11 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
     await state.clear()
     await state.set_state(FSM_Product.owerview)
     await state.update_data(category={**category})
-    log_state = await state.get_data()
-    print('out category_owerview admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -147,8 +157,10 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
 async def widget(callback: CallbackQuery, state: FSMContext,
                  dbp: DataBaseProcessing, formater: Formater):
 
-    log_state = await state.get_data()
-    print('start product_widget admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
+
     state_state = await state.get_state()
 
     if callback.data == 'add':
@@ -207,8 +219,11 @@ async def widget(callback: CallbackQuery, state: FSMContext,
 
     await state.set_state(FSM_Product.widget)
     await state.update_data(product={**product})
-    log_state = await state.get_data()
-    print('out product_widget admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -216,8 +231,9 @@ async def widget(callback: CallbackQuery, state: FSMContext,
 async def edit_or_del_order(callback: CallbackQuery, formater: Formater,
                             state: FSMContext, dbp: DataBaseProcessing):
 
-    log_state = await state.get_data()
-    print('start product eidt or del order admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     button = callback.data
     state_data = await state.get_data()
@@ -250,8 +266,11 @@ async def edit_or_del_order(callback: CallbackQuery, formater: Formater,
 
     state_from_data = getattr(FSM_Product, button)
     await state.set_state(state_from_data)
-    log_state = await state.get_data()
-    print('out product eidt or del order admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -259,8 +278,9 @@ async def edit_or_del_order(callback: CallbackQuery, formater: Formater,
 async def del_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                          formater: Formater, state: FSMContext):
 
-    log_state = await state.get_data()
-    print('start product del_processing admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     product_id = int(callback.data)
 
@@ -294,8 +314,9 @@ async def del_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await callback.message.delete()
 
-    log_state = await state.get_data()
-    print('out product del_processing admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -304,8 +325,11 @@ async def del_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                        F.data.in_(['unit', 'in_stock']))
 async def unit_or_stock_choice(callback: CallbackQuery, state: FSMContext,
                                formater: Formater):
-    log_state = await state.get_data()
-    print('start product unit/in_stock choice admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
+
     field = callback.data
 
     dict_width = 4 if field == 'unit' else 2
@@ -325,8 +349,11 @@ async def unit_or_stock_choice(callback: CallbackQuery, state: FSMContext,
     await callback.message.delete()
     state_from_data = getattr(FSM_Product, field)
     await state.set_state(state_from_data)
-    log_state = await state.get_data()
-    print('out product unit/in_stock choice admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -334,8 +361,11 @@ async def unit_or_stock_choice(callback: CallbackQuery, state: FSMContext,
                                    FSM_Product.in_stock))
 async def unit_and_in_stock_process(callback: CallbackQuery, state: FSMContext,
                                     formater: Formater):
-    log_state = await state.get_data()
-    print('start product unit/in_stock process admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
+
     state_state = await state.get_state()
     state_data = await state.get_data()
 
@@ -372,16 +402,22 @@ async def unit_and_in_stock_process(callback: CallbackQuery, state: FSMContext,
 
     await state.set_state(FSM_Product.widget)
     await state.update_data(product={**product})
-    log_state = await state.get_data()
-    print('out product unit/in_stock process admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
 @router.callback_query(FSM_Product.widget)
 async def widget_reactions(callback: CallbackQuery, formater: Formater,
                            state: FSMContext):
-    log_state = await state.get_data()
-    print('start product widget_reactions admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
+
     field = callback.data
 
     text = formater.lexicon.product['input'][field]
@@ -392,8 +428,11 @@ async def widget_reactions(callback: CallbackQuery, formater: Formater,
 
     state_from_data = getattr(FSM_Product, field)
     await state.set_state(state_from_data)
-    log_state = await state.get_data()
-    print('out product widget_reactions admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -404,8 +443,10 @@ async def widget_reactions(callback: CallbackQuery, formater: Formater,
                                    FSM_Product.step))
 async def del_product_field(callback: CallbackQuery, formater: Formater,
                             state: FSMContext):
-    log_state = await state.get_data()
-    print('start product del_product_field admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     field = callback.data
     state_data = await state.get_data()
@@ -429,8 +470,10 @@ async def del_product_field(callback: CallbackQuery, formater: Formater,
 
     await state.update_data(product={**product})
     await state.set_state(FSM_Product.widget)
-    log_state = await state.get_data()
-    print('out product del_product_field admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -445,8 +488,9 @@ async def input_processing(message: Message, formater: Formater,
                            tail_cutter: TailCutter, state: FSMContext,
                            field: tuple[str, str | float | int]):
 
-    log_state = await state.get_data()
-    print('start product input_processing admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     product = state_data.get(Entity.PRODUCT)
@@ -470,8 +514,9 @@ async def input_processing(message: Message, formater: Formater,
     await state.update_data(product={**product})
     await state.set_state(FSM_Product.widget)
 
-    log_state = await state.get_data()
-    print('out product input_processing admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -482,9 +527,11 @@ async def input_processing(message: Message, formater: Formater,
                             FSM_Product.price,
                             FSM_Product.step))
 async def wrong_input_processing(message: Message, tail_cutter: TailCutter,
-                                 state: FSMContext, formater: Formater,):
-    log_state = await state.get_data()
-    print('start product wrong_input_processing admin', log_state)
+                                 state: FSMContext, formater: Formater):
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_state = await state.get_state()
     field = state_state.split(':')[1]
@@ -496,8 +543,10 @@ async def wrong_input_processing(message: Message, tail_cutter: TailCutter,
 
     msg = await message.answer(text=text, reply_markup=keyboard)
     await tail_cutter()
-    log_state = await state.get_data()
-    print('out product wrong_input_processing admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -506,8 +555,9 @@ async def wrong_input_processing(message: Message, tail_cutter: TailCutter,
 async def view_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
                        formater: Formater, state: FSMContext):
 
-    log_state = await state.get_data()
-    print('start product view_prepare admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     category = state_data[Entity.CATEGORY]
@@ -564,8 +614,10 @@ async def view_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     await callback.message.delete()
     await state.update_data(carousel={**carousel}, basket={})
     await state.set_state(FSM_Product.view)
-    log_state = await state.get_data()
-    print('out product view_prepare admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -574,8 +626,9 @@ async def view_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def view_reactions(callback: CallbackQuery, dbp: DataBaseProcessing,
                          formater: Formater, state: FSMContext):
 
-    log_state = await state.get_data()
-    print('start product view_reaction admin', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     if callback.data in ('product_counter', 'amount', 'to_basket'):
 
@@ -664,7 +717,9 @@ async def view_reactions(callback: CallbackQuery, dbp: DataBaseProcessing,
                                             reply_markup=keyboard)
     await callback.message.delete()
     await state.update_data(carousel={**carousel}, basket={**basket})
-    log_state = await state.get_data()
-    print('out product view_reaction admin', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

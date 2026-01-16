@@ -110,9 +110,6 @@ class SessionMiddleware(BaseMiddleware):
                                                  'chat_id': chat_id})
                 raise
 
-            finally:
-                await session.close()
-
         return result
 
 
@@ -157,14 +154,14 @@ class BaseLoggerMiddleware(BaseMiddleware):
             data: Dict[str, Any]
             ) -> Any:
 
+        state: FSMContext = data.get('state')
+
         try:
             result = await handler(event, data)
 
         except Exception as e:
 
             _log_data = {}
-
-            state: FSMContext = data.get('state')
 
             if state:
                 _log_data['state_data'] = await state.get_data()

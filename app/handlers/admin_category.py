@@ -14,6 +14,13 @@ from app.filters.filters import RoleFilter, CategoryInputValidation
 from app.fsm.fsm import FSM_Category, FSM_Product
 from sqlalchemy.exc import IntegrityError
 
+from config.log_config import console_handler
+import logging
+
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 router = Router()
 router.message.filter(RoleFilter(Role.ADMIN))
@@ -29,9 +36,9 @@ router.callback_query.filter(RoleFilter(Role.ADMIN))
 async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
                             dbp: DataBaseProcessing, formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start showcase_owerview]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     if callback.data == 'save':
 
@@ -91,9 +98,9 @@ async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
     await state.clear()
     await state.set_state(FSM_Category.showcase)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out showcase_owerview]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -102,9 +109,9 @@ async def showcase_owerview(callback: CallbackQuery, state: FSMContext,
 async def edit_or_del_order(callback: CallbackQuery, state: FSMContext,
                             formater: Formater, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start edit_or_del_order]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     button = callback.data
 
@@ -135,9 +142,9 @@ async def edit_or_del_order(callback: CallbackQuery, state: FSMContext,
     state_from_data = getattr(FSM_Category, button)
     await state.set_state(state_from_data)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out edit_or_del_order]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -146,9 +153,9 @@ async def edit_or_del_order(callback: CallbackQuery, state: FSMContext,
 async def delete_processing(callback: CallbackQuery, formater: Formater,
                             dbp: DataBaseProcessing, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start delete_processing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     category_id = int(callback.data)
 
@@ -180,9 +187,9 @@ async def delete_processing(callback: CallbackQuery, formater: Formater,
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out delete_processing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -196,9 +203,9 @@ async def delete_processing(callback: CallbackQuery, formater: Formater,
 async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
                  state: FSMContext, formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start category_widget]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     state_state = await state.get_state()
@@ -251,9 +258,9 @@ async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.update_data(category={**category})
     await state.set_state(FSM_Category.widget)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out category_widget]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -262,10 +269,9 @@ async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def widget_reaction(callback: CallbackQuery, formater: Formater,
                           state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start category_widget_reaction]', log_state_data, log_state_state,
-          '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     field = callback.data
 
@@ -279,10 +285,9 @@ async def widget_reaction(callback: CallbackQuery, formater: Formater,
 
     await state.set_state(state_from_data)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out category_widget_reaction]', log_state_data, log_state_state,
-          '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -293,9 +298,9 @@ async def widget_reaction(callback: CallbackQuery, formater: Formater,
 async def del_category_field(callback: CallbackQuery, state: FSMContext,
                              formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start del_category_field]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     field = callback.data
     state_data = await state.get_data()
@@ -319,9 +324,9 @@ async def del_category_field(callback: CallbackQuery, state: FSMContext,
     await state.update_data(category={**category})
     await state.set_state(FSM_Category.widget)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out del_category_field]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -334,9 +339,9 @@ async def input_processing(message: Message, formater: Formater,
                            state: FSMContext, tail_cutter: TailCutter,
                            field: list[str]):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start input_processing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     category = state_data.get(Entity.CATEGORY)
@@ -359,9 +364,9 @@ async def input_processing(message: Message, formater: Formater,
     await state.update_data(category={**category})
     await state.set_state(FSM_Category.widget)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out input_processing]', log_state_data, log_state_state, '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -372,10 +377,9 @@ async def input_processing(message: Message, formater: Formater,
 async def wrong_input_processing(message: Message, formater: Formater,
                                  state: FSMContext, tail_cutter: TailCutter):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start wrong_input_processing]', log_state_data, log_state_state,
-          '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_state = await state.get_state()
     field = state_state.split(':')[1]
@@ -387,9 +391,8 @@ async def wrong_input_processing(message: Message, formater: Formater,
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start wrong_input_processing]', log_state_data, log_state_state,
-          '\n')
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

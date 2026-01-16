@@ -1,5 +1,6 @@
 import logging
 import sys
+import os
 
 from logging.handlers import RotatingFileHandler
 
@@ -36,4 +37,5 @@ alchemy_handler.setFormatter(base_formater)
 base_handler.setFormatter(base_formater)
 console_handler.setFormatter(console_formater)
 
-console_handler.setLevel(logging.INFO)
+log_lvl = os.getenv('LOG_LVL')
+console_handler.setLevel(log_lvl)

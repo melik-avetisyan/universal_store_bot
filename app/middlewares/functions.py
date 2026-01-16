@@ -20,9 +20,8 @@ class TailCutter:
                     chat_id=self.chat_id,
                     reply_markup=None
                 )
-            except TelegramBadRequest as e:
-
-                print('logging TelegramBadRequest', e)
+            except TelegramBadRequest:
+                pass
 
 
 async def plug():

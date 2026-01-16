@@ -151,9 +151,7 @@ class DataBaseProcessing(DataBaseAbstract):
         if not fields_values:
             raise ValueError("Delete without conditions is not allowed")
 
-        rowcount = await self._delete(table=table, **fields_values)
-
-        print(f'was deleted {rowcount} row/s')
+        await self._delete(table=table, **fields_values)
 
     async def get_instance(self,
                            table: str,

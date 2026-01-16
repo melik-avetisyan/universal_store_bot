@@ -1,4 +1,3 @@
-import logging
 
 from aiogram import Router, F
 from aiogram.filters import Command
@@ -14,6 +13,7 @@ from app.handlers.admin_category import Role, Table, Window
 
 from random import randint, uniform
 from config.log_config import console_handler
+import logging
 
 
 logger = logging.getLogger(__name__)
@@ -39,15 +39,13 @@ async def cmd_start_processing(message: Message, formater: Formater,
                                        tg_id=message.from_user.id)
 
         except (TimeoutError) as e:
-            print(str(e),
-                  'hello from handlers.commands.cmd_start')
+            logger.info(str(e))
             await tail_cutter()
             msg = await message.answer(text=formater.lexicon.base['db_err'])
             return msg
 
         except Exception as e:
-            print(str(e),
-                  'hello from handlers.commands.cmd_start')
+            logger.info(str(e))
             await tail_cutter()
             msg = await message.answer(text=formater.lexicon.base['base_err'])
             e.telegram_message = msg
@@ -61,15 +59,13 @@ async def cmd_start_processing(message: Message, formater: Formater,
             user_role = await dbp.switch_role(message.from_user.id)
 
         except (TimeoutError) as e:
-            print(str(e),
-                  'hello from handlers.commands.cmd_start')
+            logger.info(str(e))
             await tail_cutter()
             msg = await message.answer(text=formater.lexicon.base['db_err'])
             return msg
 
         except Exception as e:
-            print(str(e),
-                  'hello from handlers.commands.cmd_start')
+            logger.info(str(e))
             await tail_cutter()
             msg = await message.answer(text=formater.lexicon.base['base_err'])
             e.telegram_message = msg
@@ -86,7 +82,6 @@ async def cmd_start_processing(message: Message, formater: Formater,
                                                name='start')
         text, link = formater.user_setting_text(instance=window_object,
                                                 window=Window.START)
-
     await tail_cutter()
 
     if link:
@@ -254,12 +249,45 @@ async def testing2(message: Message, dbp: DataBaseProcessing,
                             status=status)
 
 
-@router.message(Command('test3'))
+@router.message(Command('db_err'))
 async def testing3(message: Message, dbp: DataBaseProcessing,
-                   formater: Formater, tail_cutter: TailCutter):
+                   formater: Formater, tail_cutter: TailCutter,
+                   state: FSMContext):
     basket = {'2': [1.0, 'сарделька', 200, 'кг.'],
               '3': [1.2, 'докторская', 300, 'кг.'],
               '1': [3.0, 'сосиска', 100, 'кг.']}
 
-    await dbp.order_create(address_id=1, user_id=1, user_comment='rr',
-                           basket=basket)
+    try:
+        await dbp.order_create(address_id=8, user_id=1, user_comment='rr',
+                               basket=basket)
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await tail_cutter()
+        msg = await message.answer(text=text,
+                                   reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise
+
+
+@router.message(Command('base_err'))
+async def testing4(message: Message, dbp: DataBaseProcessing,
+                   formater: Formater, tail_cutter: TailCutter,
+                   state: FSMContext):
+
+    try:
+        1/0
+
+    except Exception as e:
+
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+        text = formater.lexicon.base['base_err']
+        await tail_cutter()
+        msg = await message.answer(text=text,
+                                   reply_markup=keyboard)
+        await state.clear()
+        e.telegram_message = msg
+        raise

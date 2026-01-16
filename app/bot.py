@@ -1,7 +1,8 @@
-from redis.asyncio import Redis
+from redis.asyncio import Redis, ConnectionPool
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from aiogram import Bot, Dispatcher
+
 from aiogram.fsm.storage.redis import RedisStorage
 
 from config.config import Config
@@ -11,10 +12,9 @@ from app.middlewares.middleware import (FormaterMiddleware,
                                         SessionMiddleware,
                                         CutterMiddleWare,
                                         MailMiddleware,
-                                        TimeMiddleware,
                                         BaseLoggerMiddleware,
                                         Formater, Lexicon)
-
+# from app.middlewares.middleware import TimeMiddleware
 from app.handlers import (admin_category,
                           admin_product,
                           commands,
@@ -29,14 +29,19 @@ from app.handlers import (admin_category,
 
 async def main(config: Config):
 
-    redis = Redis(host=config.redis.host)
+    pool = ConnectionPool(
+            host=config.redis.host,
+            max_connections=50)
+
+    redis = Redis(connection_pool=pool)
+
     storage = RedisStorage(redis=redis)
     formater = Formater(Lexicon())
 
     bot = Bot(token=config.tgbot.token)
     dp = Dispatcher(storage=storage)
 
-    dp.update.middleware(TimeMiddleware())
+    # dp.update.middleware(TimeMiddleware())
     dp.update.middleware(BaseLoggerMiddleware())
     dp.update.middleware(MailMiddleware())
     dp.update.middleware(CutterMiddleWare())

@@ -10,7 +10,13 @@ from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.enums.enums import Table, Role, Status, Window
 from app.fsm.fsm import FSM_User_Order
+from config.log_config import console_handler
+import logging
 
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 router = Router()
 
@@ -22,9 +28,9 @@ router = Router()
 async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
                                dbp: DataBaseProcessing, formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start user_orders_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     tg_id = int(callback.from_user.id)
 
@@ -63,9 +69,10 @@ async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
     await state.update_data(user_id=user_id)
     await state.set_state(FSM_User_Order.owerview)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out user_orders_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -75,9 +82,9 @@ async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
 async def cancel_processing(callback: CallbackQuery, formater: Formater,
                             dbp: DataBaseProcessing, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start cancel_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
         if callback.data.isdigit():
@@ -122,9 +129,9 @@ async def cancel_processing(callback: CallbackQuery, formater: Formater,
         e.telegram_message = msg
         raise
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out cancel_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -136,9 +143,9 @@ async def show_close_prepare(callback: CallbackQuery,
                              dbp: DataBaseProcessing,
                              formater: Formater, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start show_close_prepare', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     user_id = state_data['user_id']
@@ -184,9 +191,9 @@ async def show_close_prepare(callback: CallbackQuery,
         e.telegram_message = msg
         raise
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out show_close_prepare', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -195,9 +202,9 @@ async def show_close_prepare(callback: CallbackQuery,
 async def show_close_processing(callback: CallbackQuery, formater: Formater,
                                 state: FSMContext, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start show_close_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     step = formater.lexicon.user_order['orders_on_page']
@@ -246,9 +253,9 @@ async def show_close_processing(callback: CallbackQuery, formater: Formater,
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out show_close_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -257,9 +264,9 @@ async def show_close_processing(callback: CallbackQuery, formater: Formater,
 async def show_close_order(callback: CallbackQuery, formater: Formater,
                            state: FSMContext, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start show_close_order', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     order_id = int(callback.data)
 
@@ -289,8 +296,8 @@ async def show_close_order(callback: CallbackQuery, formater: Formater,
                                         reply_markup=keyboard)
     await state.set_state(FSM_User_Order.show_order)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out show_close_order', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

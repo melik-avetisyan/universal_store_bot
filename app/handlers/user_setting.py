@@ -15,6 +15,13 @@ from app.middlewares.functions import TailCutter
 
 from sqlalchemy.exc import IntegrityError
 
+from config.log_config import console_handler
+import logging
+
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 router = Router()
 
@@ -26,9 +33,9 @@ router = Router()
 async def main_setting(callback: CallbackQuery, formater: Formater,
                        state: FSMContext, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start main_setting', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     tg_id = callback.from_user.id
 
@@ -59,9 +66,9 @@ async def main_setting(callback: CallbackQuery, formater: Formater,
     await state.update_data(user_id=user['id'])
     await state.set_state(FSM_User_Setting.main)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out main_setting', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -73,9 +80,9 @@ async def main_setting(callback: CallbackQuery, formater: Formater,
 async def profile_owerview(callback: CallbackQuery, state: FSMContext,
                            dbp: DataBaseProcessing, formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start profile_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     tg_id = callback.from_user.id
 
@@ -105,9 +112,10 @@ async def profile_owerview(callback: CallbackQuery, state: FSMContext,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_User_Setting.profile)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out profile_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -115,9 +123,9 @@ async def profile_owerview(callback: CallbackQuery, state: FSMContext,
 async def profile_reaction(callback: CallbackQuery, state: FSMContext,
                            formater: Formater):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start profile_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     field = callback.data
     text = formater.lexicon.user_setting['input'][field]
@@ -128,9 +136,9 @@ async def profile_reaction(callback: CallbackQuery, state: FSMContext,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(new_state)
 
-    log_state = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out profile_reaction', log_state, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -143,9 +151,9 @@ async def profile_input_processing(message: Message, dbp: DataBaseProcessing,
                                    tail_cutter: TailCutter,
                                    field: list[str]):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     tg_id = message.from_user.id
 
@@ -178,9 +186,10 @@ async def profile_input_processing(message: Message, dbp: DataBaseProcessing,
     msg = await message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_User_Setting.profile)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -192,9 +201,9 @@ async def profile_input_processing(message: Message, dbp: DataBaseProcessing,
 async def addresses_owerview(callback: CallbackQuery, formater: Formater,
                              dbp: DataBaseProcessing, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start addresses_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     user_id = state_data['user_id']
@@ -222,9 +231,9 @@ async def addresses_owerview(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_User_Setting.addresses)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out addresses_owerview', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -234,9 +243,9 @@ async def addresses_owerview(callback: CallbackQuery, formater: Formater,
 async def delete_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
                           formater: Formater, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start delete_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     user_id = state_data['user_id']
@@ -266,9 +275,10 @@ async def delete_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
     msg = callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_User_Setting.delete_address)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out delete_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -276,9 +286,9 @@ async def delete_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def delete_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                             formater: Formater, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start delete_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     address_id = int(callback.data)
 
@@ -312,9 +322,9 @@ async def delete_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
     await callback.message.delete()
     msg = callback.message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out delete_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -325,9 +335,9 @@ async def delete_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def edit_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
                         formater: Formater, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start edit_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     user_id = state_data['user_id']
@@ -357,9 +367,10 @@ async def edit_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
     msg = callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_User_Setting.edit_address)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out edit_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -368,9 +379,9 @@ async def edit_reaction(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def add_address_reaction(callback: CallbackQuery, formater: Formater,
                                state: FSMContext, dbp: DataBaseProcessing):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start add_address_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     if callback.data == 'add_address':
 
@@ -406,9 +417,10 @@ async def add_address_reaction(callback: CallbackQuery, formater: Formater,
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out add_address_reaction', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -420,9 +432,9 @@ async def address_input_processing(message: Message, dbp: DataBaseProcessing,
                                    tail_cutter: TailCutter,
                                    field: list[str]):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start address_input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     state_state = await state.get_state()
@@ -454,10 +466,9 @@ async def address_input_processing(message: Message, dbp: DataBaseProcessing,
         await tail_cutter()
         msg = await message.answer(text=text, reply_markup=keyboard)
 
-        log_state_data = await state.get_data()
-        log_state_state = await state.get_state()
-        print('out from integrity err address_input_processing',
-              log_state_data, log_state_state, '\n')
+        log_data = await state.get_data()
+        log_state = await state.get_state()
+        logger.info(f'OUT(integrity err) \n{log_data}\n{log_state}')
 
         return msg
 
@@ -479,9 +490,9 @@ async def address_input_processing(message: Message, dbp: DataBaseProcessing,
     msg = await message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_User_Setting.addresses)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out address_input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -494,9 +505,9 @@ async def profile_wrong_input_processing(message: Message, state: FSMContext,
                                          formater: Formater,
                                          tail_cutter: TailCutter):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start wrong_input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     text = formater.lexicon.base['input_error']
     text += formater.lexicon.user_setting['input']['add_address']
@@ -505,8 +516,8 @@ async def profile_wrong_input_processing(message: Message, state: FSMContext,
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out wrong_input_processing', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

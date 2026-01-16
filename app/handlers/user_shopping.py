@@ -8,7 +8,13 @@ from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.handlers.admin_category import Table, Window, Entity, Role
 from app.fsm.fsm import FSM_User_Shopping
+from config.log_config import console_handler
+import logging
 
+
+logger = logging.getLogger(__name__)
+logger.addHandler(console_handler)
+logger.setLevel(logging.INFO)
 
 router = Router()
 
@@ -19,9 +25,9 @@ router = Router()
 async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
                         formater: Formater, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('start user_showcase', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
 
@@ -64,9 +70,9 @@ async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.update_data(basket={**basket})
     await state.set_state(FSM_User_Shopping.showcase)
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('out user_showcase', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -76,8 +82,9 @@ async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
                    formater: Formater, state: FSMContext):
 
-    log_state = await state.get_data()
-    print('start user category', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
 
@@ -132,8 +139,11 @@ async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.clear()
     await state.set_state(FSM_User_Shopping.category)
     await state.update_data(category={**category}, basket={**basket})
-    log_state = await state.get_data()
-    print('out user category', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -141,8 +151,9 @@ async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
                           formater: Formater, state: FSMContext):
 
-    log_state = await state.get_data()
-    print('start user product_prepare', log_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     category = state_data[Entity.CATEGORY]
@@ -203,8 +214,11 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
 
     await state.update_data(carousel={**carousel})
     await state.set_state(FSM_User_Shopping.product)
-    log_state = await state.get_data()
-    print('out user product_prepare', log_state)
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
     return msg
 
 
@@ -212,9 +226,9 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def product_reaction(callback: CallbackQuery, formater: Formater,
                            dbp: DataBaseProcessing, state: FSMContext):
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[start user product_reaction]', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
 
     if callback.data in ('product_counter', 'amount'):
         if callback.data == 'amount':
@@ -316,8 +330,8 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
     await callback.message.delete()
     await state.update_data(carousel={**carousel}, basket={**basket})
 
-    log_state_data = await state.get_data()
-    log_state_state = await state.get_state()
-    print('[out user product_reaction]', log_state_data, log_state_state)
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
