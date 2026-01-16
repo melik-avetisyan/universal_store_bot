@@ -10,7 +10,7 @@ class Lexicon:
         },
 
         'user': {
-            'user_showcase': 'витрина 🥩🍖🍔',
+            'user_showcase': 'витрина 🔎',
             'basket': 'корзина 🛒',
             'user_orders': 'заказы 📦',
             'user_setting': 'настройки ⚙️'
