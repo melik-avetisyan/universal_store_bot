@@ -291,6 +291,8 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
             if callback.data == 'plus':
 
                 position[0] = round(position[0] + product['step'], 1)
+                if position[0] > 1000000:
+                    position[0] = 999999
                 basket[current_id_str] = position
 
             else:

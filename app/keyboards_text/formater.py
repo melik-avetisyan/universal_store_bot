@@ -20,14 +20,14 @@ class Formater:
                          data: list[Row[int, str]],
                          default_kb: str = None,
                          last_button: str = None,
-                         case: str = None,
+                         case: str = None
                          ) -> InlineKeyboardMarkup:
         if case:
             sticker = self.lexicon.base['stiker_case'][case]
         else:
             sticker = ''
 
-        dynamic_dict = {str(row[0]): f'{sticker} {row[1]}'
+        dynamic_dict = {str(row[0]): f'{sticker} {row[1][:64]}'
                         for row in data}
 
         keyboard = self.common_keyboard(dyncamic_keyboard=dynamic_dict,
@@ -314,12 +314,13 @@ class Formater:
                        sale.cost, product.unit]}'''
 
         result = ''
+        tg_id = self.lexicon.admin_order['tg_id']
         for index, order in enumerate(orders):
 
             if baskets[index]:
 
                 if show_user:
-                    user = f'\n{order[6]}\n{order[7]}\n{order[8]}\n\n'
+                    user = f'{tg_id}{order[6]}\n{order[7]}\n{order[8]}\n\n'
                 else:
                     user = ''
 
@@ -370,7 +371,8 @@ class Formater:
             date = row[1].strftime('%d.%m.%y')
             address = row[2]
 
-            dynamic_dict[key] = f'{tag}#{key}  {date}  {status} {address}'
+            button_text = f'{tag}#{key}  {date}  {status} {address}'
+            dynamic_dict[key] = button_text[:64]
 
         if widget:
             widget_dict = self.lexicon.keyboards['order_widget'][case]
@@ -394,6 +396,11 @@ class Formater:
             for item in stat:
                 if key == item[0]:
                     text += f'{value}  {item[1]}\n'
+
+        if not stat:
+            text += self.lexicon.admin_order['empty']
+        else:
+            text += '\n'
 
         return text
 

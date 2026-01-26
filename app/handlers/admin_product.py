@@ -66,12 +66,16 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
         state_data = await state.get_data()
         product = state_data.get(Entity.PRODUCT)
 
-        for field in formater.lexicon.base['strict_fields']:
+        for field in formater.lexicon.product['strict_fields']:
             if not product.get(field):
                 await callback.answer(text=formater.lexicon.
                                       product['alert'][field],
                                       show_alert=True)
                 return None
+
+        step = product.get('step')
+        if not step:
+            product['step'] = 1
 
         try:
 
@@ -100,6 +104,7 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
 
     text = formater.to_text(data=category, template=Entity.CATEGORY,
                             role=Role.USER)
+    text += formater.lexicon.man[Role.ADMIN][Window.CATEGORY]
 
     try:
 
@@ -139,7 +144,7 @@ async def category_owerview(callback: CallbackQuery, state: FSMContext,
 
     log_data = await state.get_data()
     log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -201,8 +206,14 @@ async def widget(callback: CallbackQuery, state: FSMContext,
         state_data = await state.get_data()
         product = state_data.get(Entity.PRODUCT)
 
-    text = formater.to_text(data=product, template=Entity.PRODUCT,
-                            role=Role.ADMIN)
+    _product = product.copy()
+    if desc := _product.get('description'):
+        if len(desc) > 145:
+            _product['description'] = desc[:145].rstrip() + '...'
+
+    text = formater.lexicon.man[Role.ADMIN][Window.PRODUCT_FILL]
+    text += formater.to_text(data=_product, template=Entity.PRODUCT,
+                             role=Role.ADMIN)
 
     link = product.get('link')
     keyboard = formater.common_keyboard(default_keyboard='product_widget')
@@ -359,8 +370,8 @@ async def unit_or_stock_choice(callback: CallbackQuery, state: FSMContext,
 
 @router.callback_query(StateFilter(FSM_Product.unit,
                                    FSM_Product.in_stock))
-async def unit_and_in_stock_process(callback: CallbackQuery, state: FSMContext,
-                                    formater: Formater):
+async def unit_or_stock_process(callback: CallbackQuery, state: FSMContext,
+                                formater: Formater):
 
     log_data = await state.get_data()
     log_state = await state.get_state()
@@ -384,8 +395,14 @@ async def unit_and_in_stock_process(callback: CallbackQuery, state: FSMContext,
         result = True if choice == field else False
         product[field] = result
 
-    text = formater.to_text(data=product, template=Entity.PRODUCT,
-                            role=Role.ADMIN)
+    _product = product.copy()
+    if desc := _product.get('description'):
+        if len(desc) > 145:
+            _product['description'] = desc[:145].rstrip() + '...'
+
+    text = formater.lexicon.man[Role.ADMIN][Window.PRODUCT_FILL]
+    text += formater.to_text(data=_product, template=Entity.PRODUCT,
+                             role=Role.ADMIN)
 
     link = product.get('link')
     keyboard = formater.common_keyboard(default_keyboard='product_widget')
@@ -453,9 +470,15 @@ async def del_product_field(callback: CallbackQuery, formater: Formater,
     product = state_data.get(Entity.PRODUCT)
     product[field] = None
 
-    text = formater.to_text(data=product,
-                            template=Entity.PRODUCT,
-                            role=Role.ADMIN)
+    _product = product.copy()
+    if desc := _product.get('description'):
+        if len(desc) > 145:
+            _product['description'] = desc[:145].rstrip() + '...'
+
+    text = formater.lexicon.man[Role.ADMIN][Window.PRODUCT_FILL]
+    text += formater.to_text(data=_product, template=Entity.PRODUCT,
+                             role=Role.ADMIN)
+
     keyboard = formater.common_keyboard(default_keyboard='product_widget')
 
     link = product.get('link')
@@ -495,10 +518,14 @@ async def input_processing(message: Message, formater: Formater,
     state_data = await state.get_data()
     product = state_data.get(Entity.PRODUCT)
     product[field[0]] = field[1]
+    _product = product.copy()
+    if desc := _product.get('description'):
+        if len(desc) > 145:
+            _product['description'] = desc[:145].rstrip() + '...'
 
-    text = formater.to_text(data=product,
-                            template=Entity.PRODUCT,
-                            role=Role.ADMIN)
+    text = formater.lexicon.man[Role.ADMIN][Window.PRODUCT_FILL]
+    text += formater.to_text(data=_product, template=Entity.PRODUCT,
+                             role=Role.ADMIN)
     keyboard = formater.common_keyboard(default_keyboard='product_widget')
 
     link = product.get('link')
@@ -595,6 +622,8 @@ async def view_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     text = formater.to_text(data=product, template=Entity.PRODUCT,
                             role=Role.USER)
 
+    text += formater.lexicon.man[Role.ADMIN][Window.PRODUCT]
+
     keyboard = formater.carousel_kb(amount=0.0,
                                     unit=product['unit'],
                                     current_index=current_index,
@@ -688,6 +717,8 @@ async def view_reactions(callback: CallbackQuery, dbp: DataBaseProcessing,
 
                 basket[current_id_str] = cur_amount + product['step']
 
+                if basket[current_id_str] > 1000000:
+                    basket[current_id_str] = 999999
             else:
 
                 basket[current_id_str] = max(cur_amount - product['step'], 0.0)
@@ -699,6 +730,7 @@ async def view_reactions(callback: CallbackQuery, dbp: DataBaseProcessing,
 
     text = formater.to_text(data=product, template=Entity.PRODUCT,
                             role=Role.USER)
+    text += formater.lexicon.man[Role.ADMIN][Window.PRODUCT]
 
     keyboard = formater.carousel_kb(amount=basket.get(current_id_str, 0.0),
                                     unit=product['unit'],

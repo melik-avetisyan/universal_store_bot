@@ -55,13 +55,18 @@ async def user_orders_owerview(callback: CallbackQuery, state: FSMContext,
 
     baskets = formater.to_basket(raw_baskets)
 
-    text = formater.lexicon.user_order['active_orders']
+    text = formater.lexicon.man[Role.USER][Window.ORDER]
     text += formater.show_orders(orders=orders,
                                  baskets=baskets,
                                  show_user=False)
-    text += formater.lexicon.man[Role.USER][Window.ORDER]
-    text = text[:4000]
     keyboard = formater.common_keyboard(default_keyboard='user_order')
+
+    messages = len(text) // 4000
+
+    for _ in range(messages):
+        _text = text[:4000]
+        text = text[4000:]
+        await callback.message.answer(text=_text)
 
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
@@ -107,7 +112,8 @@ async def cancel_processing(callback: CallbackQuery, formater: Formater,
             keyboard = formater.to_orders_dynamic_kb(data=orders,
                                                      case=Role.USER,
                                                      widget=False,
-                                                     sticker='delete')
+                                                     sticker='delete',
+                                                     )
 
             text = formater.lexicon.user_order['cancel_choose']
         else:

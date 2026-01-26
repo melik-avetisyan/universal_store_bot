@@ -49,11 +49,11 @@ class CategoryInputValidation(BaseFilter):
 
         elif state_from_message == FSM_Category.name and event.text:
 
-            return {'field': ['name', event.text[:150]]}
+            return {'field': ['name', event.text[:75]]}
 
         elif state_from_message == FSM_Category.description and event.text:
 
-            return {'field': ['description', event.text[:999]]}
+            return {'field': ['description', event.text[:700]]}
 
         else:
             return False
@@ -72,17 +72,17 @@ class ProductInputValidation(BaseFilter):
 
         elif state_from_message == FSM_Product.name and event.text:
 
-            return {'field': ['name', event.text[:63]]}
+            return {'field': ['name', event.text[:75]]}
 
         elif state_from_message == FSM_Product.description and event.text:
 
-            return {'field': ['description', event.text[:999]]}
+            return {'field': ['description', event.text[:700]]}
 
         elif (state_from_message == FSM_Product.price and event.text
               and event.text.isdigit()):
 
             check_digit = int(event.text)
-            if check_digit >= 9223372036854775807:
+            if check_digit > 9999999999:
                 return False
 
             return {'field': ['price', int(event.text)]}
@@ -92,6 +92,10 @@ class ProductInputValidation(BaseFilter):
             try:
 
                 step = float(event.text)
+                if step > 1000000:
+                    return False
+
+                step = round(step, 3)
                 return {'field': ['step', step]}
 
             except ValueError:
@@ -111,7 +115,7 @@ class ProfileInputValidation(BaseFilter):
         if user_state in (FSM_User_Setting.edit_name,
                           FSM_Basket.registration_name) and event.text:
 
-            return {'field': ['name', event.text[:100]]}
+            return {'field': ['name', event.text[:150]]}
 
         elif (user_state in (FSM_User_Setting.add_address,
                              FSM_User_Setting.add_edit_address,
@@ -122,7 +126,7 @@ class ProfileInputValidation(BaseFilter):
 
         elif user_state == FSM_Basket.comment_add and event.text:
 
-            return {'field': ['comment', event.text[:350]]}
+            return {'field': ['comment', event.text[:300]]}
 
         elif user_state in (FSM_User_Setting.edit_phone,
                             FSM_Basket.registration_phone) and event.text:
@@ -149,13 +153,13 @@ class OrderInputValidation(BaseFilter):
 
         if message_state == FSM_Admin_Order.change_comment and event.text:
 
-            return {'field': event.text[:500]}
+            return {'field': event.text[:300]}
 
         elif (message_state == FSM_Admin_Order.input_amount
               and event.text and event.text.isdigit()):
 
             check_digit = int(event.text)
-            if check_digit >= 9223372036854775807:
+            if check_digit > 9999999999:
                 return False
 
             return {'field': int(event.text)}
@@ -164,6 +168,11 @@ class OrderInputValidation(BaseFilter):
 
             try:
                 amount = float(event.text)
+
+                if amount > 1000000:
+                    return False
+
+                amount = round(amount, 3)
                 return {'field': amount}
 
             except ValueError:

@@ -5,3 +5,5 @@ __pycache__/
 redis/
 .pg_data/
 bot_logs/
+test.py
+log_journal/

@@ -93,7 +93,8 @@ async def order_list_prepare(callback: CallbackQuery, state: FSMContext,
             order_ids = await dbp.get_order_ids(case=status)
 
         await state.update_data(case=status)
-        text = formater.lexicon.user_order['statuses'][status]
+        text = formater.lexicon.admin_order['status']
+        text += formater.lexicon.user_order['statuses'][status]
 
         if len(order_ids) > 10:
 
@@ -624,12 +625,13 @@ async def save_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
         if old_status == Status.NEW and new_status in (Status.ACCEPT,
                                                        Status.CANCELED_ADM):
 
+            status = formater.lexicon.user_order['statuses'][new_status]
             service_text = (formater.lexicon.admin_order['accepted']
-                            .format(order_id=order_id, new_status=new_status))
+                            .format(order_id=order_id, new_status=status))
             user_id = stage_order[0][6]
             destination = [user_id]
 
-        await mailer.mailing(destination=destination, text=service_text)
+            await mailer.mailing(destination=destination, text=service_text)
 
         success_text = (formater.lexicon.admin_order['success']
                         .format(order_id=order_id))

@@ -507,6 +507,8 @@ async def carousel_reaction(callback: CallbackQuery, state: FSMContext,
     if callback.data == 'plus':
 
         position[0] = round(position[0] + product['step'], 1)
+        if position[0] > 1000000:
+            position[0] = 999999
         basket[current_id_str] = position
 
     if callback.data == 'minus':
@@ -578,8 +580,7 @@ async def save_processing(callback: CallbackQuery, state: FSMContext,
                      .format(order_id=order_id))
             await callback.answer(text=alert, show_alert=True)
         else:
-            alert = (formater.lexicon.user_order['fail']
-                     .format(order_id=order_id))
+            alert = formater.lexicon.user_order['fail']
             await callback.answer(text=alert, show_alert=True)
 
         window_object = await dbp.get_instance(table=Table.SETTING,

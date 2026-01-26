@@ -238,8 +238,14 @@ async def widget(callback: CallbackQuery, dbp: DataBaseProcessing,
             category = {val: None for val in
                         formater.lexicon.templates[Entity.CATEGORY]}
 
-    text = formater.to_text(data=category, template=Entity.CATEGORY,
-                            role=Role.ADMIN)
+    _category = category.copy()
+    if desc := _category.get('description'):
+        if len(desc) > 600:
+            _category['description'] = desc[:600].rstrip() + '...'
+
+    text = formater.lexicon.man[Role.ADMIN][Window.CATEGORY_FILL]
+    text += formater.to_text(data=_category, template=Entity.CATEGORY,
+                             role=Role.ADMIN)
 
     keyboard = formater.common_keyboard(default_keyboard='category_widget')
 
@@ -307,8 +313,14 @@ async def del_category_field(callback: CallbackQuery, state: FSMContext,
     category = state_data.get(Entity.CATEGORY)
     category[field] = None
 
-    text = formater.to_text(data=category, template=Entity.CATEGORY,
-                            role=Role.ADMIN)
+    _category = category.copy()
+    if desc := _category.get('description'):
+        if len(desc) > 600:
+            _category['description'] = desc[:600].rstrip() + '...'
+
+    text = formater.lexicon.man[Role.ADMIN][Window.CATEGORY_FILL]
+    text += formater.to_text(data=_category, template=Entity.CATEGORY,
+                             role=Role.ADMIN)
     keyboard = formater.common_keyboard(default_keyboard='category_widget')
     link = category.get('link')
 
@@ -347,8 +359,14 @@ async def input_processing(message: Message, formater: Formater,
     category = state_data.get(Entity.CATEGORY)
     category[field[0]] = field[1]
 
-    text = formater.to_text(data=category, template=Entity.CATEGORY,
-                            role=Role.ADMIN)
+    _category = category.copy()
+    if desc := _category.get('description'):
+        if len(desc) > 600:
+            _category['description'] = desc[:600].rstrip() + '...'
+
+    text = formater.lexicon.man[Role.ADMIN][Window.CATEGORY_FILL]
+    text += formater.to_text(data=_category, template=Entity.CATEGORY,
+                             role=Role.ADMIN)
     keyboard = formater.common_keyboard(default_keyboard='category_widget')
     link = category.get('link')
 

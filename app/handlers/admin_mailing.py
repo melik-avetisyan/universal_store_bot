@@ -39,8 +39,9 @@ async def mailing_owerview(callback: CallbackQuery, dbp: DataBaseProcessing,
     logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
-    mailing_data = state_data.get('mailing_data', None)
-    active_users_lst = state_data.get('active_users_lst', None)
+
+    mailing_data = state_data.get('mailing_data')
+    active_users_lst = state_data.get('active_users_lst')
 
     if mailing_data is None:
         mailing_data = formater.lexicon.templates['mailing']
@@ -68,7 +69,7 @@ async def mailing_owerview(callback: CallbackQuery, dbp: DataBaseProcessing,
 
     if field == 'mailing_description':
         mailing_data['description'] = None
-    else:
+    elif field == 'del_photo':
         mailing_data['link'] = None
 
     active_users = len(active_users_lst)
@@ -78,8 +79,10 @@ async def mailing_owerview(callback: CallbackQuery, dbp: DataBaseProcessing,
     mailing_text = (mailing_text if mailing_text else
                     formater.lexicon.admin_mailing['mailing_text'])
 
-    text = mailing_text + '\n'
-    text += formater.lexicon.base['line1']
+    if len(mailing_text) > 700:
+        mailing_text = mailing_text[:700].rstrip() + '...'
+
+    text = mailing_text
     text += (formater.lexicon.man[Role.ADMIN][Window.MAILING]
              .format(user_count=active_users))
 
@@ -159,8 +162,10 @@ async def input_processing(message: Message, formater: Formater,
     mailing_text = (mailing_text if mailing_text else
                     formater.lexicon.admin_mailing['mailing_text'])
 
-    text = mailing_text + '\n'
-    text += formater.lexicon.base['line1']
+    if len(mailing_text) > 700:
+        mailing_text = mailing_text[:700].rstrip() + '...'
+
+    text = mailing_text
     text += (formater.lexicon.man[Role.ADMIN][Window.MAILING]
              .format(user_count=active_users))
 
@@ -230,9 +235,6 @@ async def start_mailing(callback: CallbackQuery, state: FSMContext,
     addressee = state_data['active_users_lst']
     text, link = state_data['mailing_data'].values()
 
-    mailing_data = formater.lexicon.templates['mailing']
-    await state.update_data(mailing_data={**mailing_data})
-
     if not text and not link:
         mailing_alert = formater.lexicon.admin_mailing['wrong_alert']
         await callback.answer(text=mailing_alert, show_alert=True)
@@ -243,6 +245,7 @@ async def start_mailing(callback: CallbackQuery, state: FSMContext,
         bad, good = await mailer.mailing(destination=addressee,
                                          text=text,
                                          photo=link)
+
         mailing_alert = formater.lexicon.admin_mailing['service_alert']
         await callback.answer(text=mailing_alert, show_alert=True)
 
@@ -267,22 +270,23 @@ async def start_mailing(callback: CallbackQuery, state: FSMContext,
 
     active_users = len(addressee)
 
+    mailing_data = formater.lexicon.templates['mailing']
     mailing_text, link = mailing_data.values()
 
-    mailing_text = (mailing_text if mailing_text else
-                    formater.lexicon.admin_mailing['mailing_text'])
+    mailing_text = formater.lexicon.admin_mailing['mailing_text']
 
-    text = mailing_text + '\n'
-    text += formater.lexicon.base['line1']
+    text = mailing_text
     text += (formater.lexicon.man[Role.ADMIN][Window.MAILING]
              .format(user_count=active_users))
 
     keyboard = formater.common_keyboard(default_keyboard='mailing_main',
                                         last_button='to_main')
 
-    msg = await callback.message.edit_text(text=text, reply_markup=keyboard)
+    await callback.message.delete()
+    msg = callback.message.answer(text=text, reply_markup=keyboard)
 
     await state.set_state(FSM_Admin_Mailing.owerview)
+    await state.update_data(mailing_data={**mailing_data})
 
     log_data = await state.get_data()
     log_state = await state.get_state()

@@ -105,9 +105,9 @@ class Product(Base):
     name: Mapped[str] = mapped_column(nullable=False)
     description: Mapped[str | None]
     link: Mapped[str | None]
-    price: Mapped[int | None]
-    unit: Mapped[str | None]
-    step: Mapped[float | None] = mapped_column(default=1)
+    price: Mapped[int] = mapped_column(BigInteger)
+    unit: Mapped[str]
+    step: Mapped[float] = mapped_column(default=1)
     in_stock: Mapped[bool] = mapped_column(default=True)
     is_active: Mapped[bool] = mapped_column(default=True)
 
@@ -170,7 +170,7 @@ class Sale(Base):
     product_id = mapped_column(Integer, ForeignKey('product.id'),
                                nullable=False)
     amount: Mapped[float]
-    cost: Mapped[int]
+    cost: Mapped[int] = mapped_column(BigInteger)
 
     customer_order: Mapped['Order'] = relationship(
         back_populates='sales'
@@ -222,7 +222,7 @@ async def prepare_db(config):
     await conn.close()
 
     async with engine.begin() as conn:
-        # await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
 
 
