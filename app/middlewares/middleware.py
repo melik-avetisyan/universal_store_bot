@@ -15,13 +15,10 @@ from app.middlewares.functions import TailCutter, plug
 from app.keyboards_text.formater import Formater
 from app.lexicon.lexicon import Lexicon
 from app.mailing.mailing import Mailer
-from config.log_config import alchemy_handler, base_handler
 
 
-alchemy_logger = logging.getLogger('alchemy')
-alchemy_logger.addHandler(alchemy_handler)
-base_logger = logging.getLogger('base')
-base_logger.addHandler(base_handler)
+alchemy_logger = logging.getLogger('alchemy_err')
+base_logger = logging.getLogger('base_err')
 
 
 class TimeMiddleware(BaseMiddleware):
@@ -39,6 +36,7 @@ class TimeMiddleware(BaseMiddleware):
         result = await handler(event, data)
 
         delta = time.time() - start
+
         print(f'\nupdate was handling for {delta:.3f}s\n')
 
         return result
@@ -186,6 +184,8 @@ class BaseLoggerMiddleware(BaseMiddleware):
             else:
                 base_logger.error(f'exception data {_log_data}',
                                   exc_info=True)
+
+            # add admin alerting RabbitMQ
             raise
 
         return result

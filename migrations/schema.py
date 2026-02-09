@@ -1,15 +1,17 @@
 from datetime import datetime
 import asyncio
-
+import logging
 import asyncpg
 from sqlalchemy import Index, UniqueConstraint, text
 from sqlalchemy import Integer, ForeignKey, BigInteger, Date, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.ext.asyncio import AsyncAttrs, create_async_engine
-from config.config import load_config, Config
-from app.enums.enums import Role, Status
 
-config: Config = load_config()
+from app.enums.enums import Role, Status
+from config.config import load_config, Config
+from config.logging_config import load_logging
+
+logger = logging.getLogger('program_load')
 
 
 class Base(AsyncAttrs, DeclarativeBase):
@@ -222,9 +224,14 @@ async def prepare_db(config):
     await conn.close()
 
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+        # await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
 
 
 if __name__ == '__main__':
+
+    load_logging()
+
+    config: Config = load_config()
     asyncio.run(prepare_db(config))
+    logger.info('Schema successfully load')

@@ -13,13 +13,9 @@ from app.enums.enums import Table, Entity, Role, Window
 from app.fsm.fsm import FSM_User_Shopping, FSM_Basket
 from app.middlewares.functions import TailCutter
 from app.mailing.mailing import Mailer
-from config.log_config import console_handler
 
 
-logger = logging.getLogger(__name__)
-logger.addHandler(console_handler)
-logger.setLevel(logging.INFO)
-
+logger = logging.getLogger('debug')
 router = Router()
 
 

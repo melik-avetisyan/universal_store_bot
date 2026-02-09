@@ -2,8 +2,8 @@
 .env
 __pycache__/
 .vscode/
-redis/
-.pg_data/
+redis_data/
+pg_data/
 bot_logs/
 test.py
 log_journal/

@@ -10,14 +10,10 @@ from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.enums.enums import Table, Role, Status, Window
 from app.fsm.fsm import FSM_User_Order
-from config.log_config import console_handler
 import logging
 
 
-logger = logging.getLogger(__name__)
-logger.addHandler(console_handler)
-logger.setLevel(logging.INFO)
-
+logger = logging.getLogger('debug')
 router = Router()
 
 

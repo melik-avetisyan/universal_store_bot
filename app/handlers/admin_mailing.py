@@ -8,23 +8,14 @@ from app.middlewares.functions import TailCutter
 from app.keyboards_text.formater import Formater
 from app.db.processing import DataBaseProcessing
 from app.enums.enums import Role, Window, Table
-from app.filters.filters import TextLinkValidation, RoleFilter  # , AdminFilter
+from app.filters.filters import TextLinkValidation
 from app.fsm.fsm import FSM_Admin_Mailing
 from app.mailing.mailing import Mailer
-from config.log_config import console_handler
 import logging
 
 
-logger = logging.getLogger(__name__)
-logger.addHandler(console_handler)
-logger.setLevel(logging.INFO)
-
+logger = logging.getLogger('debug')
 router = Router()
-router.message.filter(RoleFilter(Role.ADMIN))
-router.callback_query.filter(RoleFilter(Role.ADMIN))
-
-# router.message.filter(AdminFilter())
-# router.callback_query.filter(AdminFilter())
 
 
 @router.callback_query(StateFilter(default_state,

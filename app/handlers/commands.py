@@ -12,18 +12,15 @@ from app.db.processing import DataBaseProcessing
 from app.handlers.admin_category import Role, Table, Window
 
 from random import randint, uniform
-from config.log_config import console_handler
 import logging
+import os
 
 
-logger = logging.getLogger(__name__)
-logger.addHandler(console_handler)
-logger.setLevel(logging.INFO)
-
+logger = logging.getLogger('debug')
 router = Router()
 
 
-@router.message(Command(commands=['restart', 'start', 'change_role']))
+@router.message(Command(commands=['restart', 'start']))
 async def cmd_start_processing(message: Message, formater: Formater,
                                state: FSMContext, dbp: DataBaseProcessing,
                                tail_cutter: TailCutter):
@@ -32,67 +29,160 @@ async def cmd_start_processing(message: Message, formater: Formater,
     log_state = await state.get_state()
     logger.info(f'START \n{log_data}\n{log_state}')
 
-    if message.text in ('/start', '/restart'):
+    user_tg_id = message.from_user.id
 
-        try:
-            user = await dbp.recording(table=Table.USER,
-                                       tg_id=message.from_user.id)
+    try:
 
-        except (TimeoutError) as e:
-            logger.info(str(e))
-            await tail_cutter()
-            msg = await message.answer(text=formater.lexicon.base['db_err'])
-            return msg
+        if message.text == '/start':
 
-        except Exception as e:
-            logger.info(str(e))
-            await tail_cutter()
-            msg = await message.answer(text=formater.lexicon.base['base_err'])
-            e.telegram_message = msg
-            raise
+            await dbp.recording(table=Table.USER,
+                                tg_id=user_tg_id)
 
-        user_role = user.role
+        environment = os.getenv('ENVIRONMENT')
 
-    # добавить зависимость от пароля из setting
-    if message.text.startswith('/change_role'):
-        try:
-            user_role = await dbp.switch_role(message.from_user.id)
+        if environment == 'dev':
 
-        except (TimeoutError) as e:
-            logger.info(str(e))
-            await tail_cutter()
-            msg = await message.answer(text=formater.lexicon.base['db_err'])
-            return msg
+            user_role = await dbp.get_instance(table=Table.USER,
+                                               target_field='role',
+                                               tg_id=user_tg_id)
 
-        except Exception as e:
-            logger.info(str(e))
-            await tail_cutter()
-            msg = await message.answer(text=formater.lexicon.base['base_err'])
-            e.telegram_message = msg
-            raise
+        if environment == 'prod':
 
-    keyboard = formater.common_keyboard(default_keyboard=user_role)
+            admins_list = await dbp.get_admins()
 
-    if user_role == Role.ADMIN:
+            user_role = (Role.ADMIN if user_tg_id in admins_list
+                         else Role.USER)
 
-        text = formater.lexicon.man[Role.ADMIN][Window.START]
-        link = None
-    else:
-        window_object = await dbp.get_instance(table=Table.SETTING,
-                                               name='start')
-        text, link = formater.user_setting_text(instance=window_object,
-                                                window=Window.START)
-    await tail_cutter()
+        if user_role == Role.ADMIN:
 
-    if link:
-        msg = await message.answer_photo(photo=link,
-                                         caption=text,
-                                         reply_markup=keyboard)
-    else:
-        msg = await message.answer(text=text,
-                                   reply_markup=keyboard)
+            text = formater.lexicon.man[Role.ADMIN][Window.START]
 
-    await state.clear()
+            if environment == 'dev':
+                text += formater.lexicon.man[Role.ADMIN]['start_dev']
+
+            keyboard = formater.common_keyboard(
+                                            default_keyboard=Role.ADMIN)
+            link = None
+
+        else:
+            window_object = await dbp.get_instance(table=Table.SETTING,
+                                                   name='start')
+            text, link = formater.user_setting_text(instance=window_object,
+                                                    window=Window.START)
+            keyboard = formater.common_keyboard(default_keyboard=user_role)
+
+        await tail_cutter()
+
+        if link:
+            msg = await message.answer_photo(photo=link,
+                                             caption=text,
+                                             reply_markup=keyboard)
+        else:
+            msg = await message.answer(text=text,
+                                       reply_markup=keyboard)
+
+        await state.clear()
+
+    except Exception as e:
+
+        # add admin alert here(RabbitMQ)
+        exception_text = formater.lexicon.base['base_err']
+
+        environment = os.getenv('ENVIRONMENT')
+
+        if environment == 'dev':
+            user_role = Role.USER
+
+        else:
+            admins_list = os.getenv('ADMINS')
+            admins_list = list(map(int, admins_list.split(',')))
+            user_role = (Role.ADMIN if user_tg_id in admins_list
+                         else Role.USER)
+
+        exception_text += formater.lexicon.man[user_role][Window.START]
+
+        if environment == 'dev' and user_role == Role.ADMIN:
+            exception_text += formater.lexicon.man[Role.ADMIN]['start_dev']
+
+        keyboard = formater.common_keyboard(default_keyboard=user_role)
+
+        await tail_cutter()
+
+        msg = await message.answer(text=exception_text, reply_markup=keyboard)
+
+        await state.clear()
+        e.telegram_message = msg
+        raise
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'OUT \n{log_data}\n{log_state}')
+
+    return msg
+
+
+@router.message(Command('change_role'))
+async def cmd_change_role_processing(message: Message, dbp: DataBaseProcessing,
+                                     state: FSMContext, formater: Formater,
+                                     tail_cutter: TailCutter):
+
+    environment = os.getenv('ENVIRONMENT')
+
+    if environment == 'prod':
+        return None
+
+    log_data = await state.get_data()
+    log_state = await state.get_state()
+    logger.info(f'START \n{log_data}\n{log_state}')
+
+    user_tg_id = message.from_user.id
+
+    try:
+
+        user_role = await dbp.switch_role(user_tg_id)
+
+        if user_role == Role.ADMIN:
+
+            text = formater.lexicon.man[Role.ADMIN][Window.START]
+            text += formater.lexicon.man[Role.ADMIN]['start_dev']
+            keyboard = formater.common_keyboard(
+                                            default_keyboard=Role.ADMIN)
+            link = None
+
+        else:
+            window_object = await dbp.get_instance(table=Table.SETTING,
+                                                   name='start')
+            text, link = formater.user_setting_text(instance=window_object,
+                                                    window=Window.START)
+            keyboard = formater.common_keyboard(default_keyboard=user_role)
+
+        await tail_cutter()
+
+        if link:
+            msg = await message.answer_photo(photo=link,
+                                             caption=text,
+                                             reply_markup=keyboard)
+        else:
+            msg = await message.answer(text=text,
+                                       reply_markup=keyboard)
+
+        await state.clear()
+
+    except Exception as e:
+
+        # add admin alert here(RabbitMQ)
+        exception_text = formater.lexicon.base['base_err']
+
+        exception_text += formater.lexicon.man[Role.USER][Window.START]
+        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
+
+        await tail_cutter()
+
+        msg = await message.answer(text=exception_text, reply_markup=keyboard)
+
+        await state.clear()
+        e.telegram_message = msg
+        raise
 
     log_data = await state.get_data()
     log_state = await state.get_state()
@@ -109,58 +199,81 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
     log_state = await state.get_state()
     logger.info(f'START \n{log_data}\n{log_state}')
 
-    id_from_event = callback.from_user.id
+    user_tg_id = callback.from_user.id
 
     try:
 
-        user_role = await dbp.get_instance(table=Table.USER,
-                                           target_field='role',
-                                           tg_id=id_from_event)
+        environment = os.getenv('ENVIRONMENT')
+
+        if environment == 'dev':
+
+            user_role = await dbp.get_instance(table=Table.USER,
+                                               target_field='role',
+                                               tg_id=user_tg_id)
+
+        if environment == 'prod':
+
+            admins_list = await dbp.get_admins()
+
+            user_role = (Role.ADMIN if user_tg_id in admins_list
+                         else Role.USER)
+
+        if user_role == Role.ADMIN:
+
+            text = formater.lexicon.man[user_role][Window.START]
+
+            if environment == 'dev':
+                text += formater.lexicon.man[Role.ADMIN]['start_dev']
+
+            keyboard = formater.common_keyboard(
+                                            default_keyboard=user_role)
+            link = None
+
+        else:
+            window_object = await dbp.get_instance(table=Table.SETTING,
+                                                   name='start')
+            text, link = formater.user_setting_text(instance=window_object,
+                                                    window=Window.START)
+            keyboard = formater.common_keyboard(default_keyboard=user_role)
+
+        await callback.message.delete()
+
+        if link:
+            msg = await callback.message.answer_photo(photo=link,
+                                                      caption=text,
+                                                      reply_markup=keyboard)
+        else:
+            msg = await callback.message.answer(text=text,
+                                                reply_markup=keyboard)
+
+        await state.set_state(state=None)
 
     except Exception as e:
 
-        keyboard = formater.common_keyboard(default_keyboard='user')
-        text = formater.lexicon.base['base_err']
-        msg = await callback.message.answer(text=text,
-                                            reply_markup=keyboard)
+        # add admin alert here(RabbitMQ)
+        exception_text = formater.lexicon.base['base_err']
+
+        environment = os.getenv('ENVIRONMENT')
+
+        if environment == 'dev':
+            user_role == Role.USER
+
+        else:
+            admins_list = os.getenv('ADMINS')
+            admins_list = list(map(int, admins_list.split(',')))
+            user_role = (Role.ADMIN if user_tg_id in admins_list
+                         else Role.USER)
+
+        exception_text += formater.lexicon.man[user_role][Window.START]
+        keyboard = formater.common_keyboard(default_keyboard=user_role)
+
+        await callback.message.delete()
+
+        msg = await callback.answer(text=exception_text, reply_markup=keyboard)
+
         await state.clear()
         e.telegram_message = msg
         raise
-
-    keyboard = formater.common_keyboard(default_keyboard=user_role)
-
-    if user_role == Role.ADMIN:
-
-        text = formater.lexicon.man[Role.ADMIN][Window.START]
-        link = None
-        await state.clear()
-
-    else:
-        try:
-            window_object = await dbp.get_instance(table=Table.SETTING,
-                                                   name='start')
-        except Exception as e:
-
-            keyboard = formater.common_keyboard(default_keyboard='admin')
-            text = formater.lexicon.base['base_err']
-            msg = await callback.message.answer(text=text,
-                                                reply_markup=keyboard)
-            await state.clear()
-            e.telegram_message = msg
-            raise
-
-        text, link = formater.user_setting_text(instance=window_object,
-                                                window=Window.START)
-
-    if link:
-        msg = await callback.message.answer_photo(photo=link,
-                                                  caption=text,
-                                                  reply_markup=keyboard)
-    else:
-        msg = await callback.message.answer(text=text,
-                                            reply_markup=keyboard)
-    await callback.message.delete()
-    await state.set_state(state=None)
 
     log_data = await state.get_data()
     log_state = await state.get_state()
@@ -182,112 +295,76 @@ async def member_control(event: ChatMemberUpdated, dbp: DataBaseProcessing):
                                  new_value=False)
 
 
-@router.message(Command('test'))
+# fill bot's db fake data
+@router.message(Command('add_data'))
 async def testing(message: Message, dbp: DataBaseProcessing,
                   formater: Formater):
 
+    logger.info('START')
+
+    user = await dbp.recording(table=Table.USER,
+                               tg_id=1234567890,
+                               name='Darth Vader',
+                               phone='890636924017')
+
+    address = await dbp.recording(table=Table.ADDRESS,
+                                  user_id=user.id,
+                                  name='15-я Парковая дом 45 стр.2 кв.19'
+                                  'этаж 4 домофон 56к1234')
+
+    category = await dbp.recording(table=Table.CATEGORY,
+                                   name='ПАПА Может')
+
     statuses = ['new', 'accept', 'delivered', 'canceled_admin',
                 'canceled_user']
 
-    await dbp.recording(table=Table.CATEGORY, name='велком комбинат')
-    await dbp.recording(table=Table.ADDRESS, user_id=1,
-                        name='15-я Парковая дом 45 стр.2 кв.15 этаж 4')
-    await dbp.change_field_by_id(table=Table.USER, id=1, target_field='name',
-                                 new_value='Dart Wader')
-    await dbp.change_field_by_id(table=Table.USER, id=1, target_field='phone',
-                                 new_value='123456789012')
-    for i in range(1, 4):
+    names = ['Сосиска', 'Сарделька', 'Докторская']
 
-        names = ['сосиска', 'сарделька', 'докторская']
+    product_ids = []
+    order_ids = []
+
+    # make 3 different porducts
+    for i in range(3):
 
         product = {
-            'id': i,
-            'category_id': 1,
-            'name': names[i-1],
+            'category_id': category.id,
+            'name': names[i],
             'description': None,
             'link': None,
-            'price': 100*i,
+            'price': 100*(i+1),
             'unit': 'кг.',
-            'step': round(1/i, 1),
+            'step': round(1/(i+1), 1),
             'in_stock': True}
 
-        await dbp.recording(table=Table.PRODUCT, **product)
+        product = await dbp.recording(table=Table.PRODUCT, **product)
+        product_ids.append(product.id)
 
+    # make 55 different orders
     for i in range(55):
         index = i % 5
         status = statuses[index]
-        await dbp.recording(table=Table.ORDER, address_id=1,
-                            user_id=1, user_comment='testing',
-                            status=status)
+        order = await dbp.recording(table=Table.ORDER,
+                                    address_id=address.id,
+                                    user_id=user.id,
+                                    user_comment='testing_data_bla_bla',
+                                    status=status)
 
-    for i in range(1, 56):
-        order_id = i
+        order_ids.append(order.id)
+
+    # fill to 55 orders sale-lists
+    for i in range(55):
+
+        order_id = order_ids[i]
         basket = {}
 
-        for j in range(1, 4):
-            product_id = j
-            price = randint(100, 200)
+        for j in range(3):
+            product_id = product_ids[j]
+            price = randint(100, 300)
             amount = round(uniform(0.1, 10), 1)
-            basket[product_id] = [amount, 'xxx', price, 'xxx']
+            basket[product_id] = [amount, price]
 
         sale_list = formater.to_sale_table(basket=basket, order_id=order_id)
+
         await dbp.add_many(table=Table.SALE, data=sale_list)
 
-
-@router.message(Command('test2'))
-async def testing2(message: Message, dbp: DataBaseProcessing,
-                   formater: Formater, tail_cutter: TailCutter):
-
-    statuses = ['new', 'accept', 'delivered', 'canceled_admin',
-                'canceled_user']
-
-    for i in range(200):
-        index = i % 5
-        status = statuses[index]
-        await dbp.recording(table=Table.ORDER, address_id=1,
-                            user_id=1, user_comment='to_del',
-                            status=status)
-
-
-@router.message(Command('db_err'))
-async def testing3(message: Message, dbp: DataBaseProcessing,
-                   formater: Formater, tail_cutter: TailCutter,
-                   state: FSMContext):
-    basket = {'2': [1.0, 'сарделька', 200, 'кг.'],
-              '3': [1.2, 'докторская', 300, 'кг.'],
-              '1': [3.0, 'сосиска', 100, 'кг.']}
-
-    try:
-        await dbp.order_create(address_id=8, user_id=1, user_comment='rr',
-                               basket=basket)
-
-    except Exception as e:
-
-        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
-        text = formater.lexicon.base['base_err']
-        await tail_cutter()
-        msg = await message.answer(text=text,
-                                   reply_markup=keyboard)
-        await state.clear()
-        e.telegram_message = msg
-        raise
-
-
-@router.message(Command('base_err'))
-async def testing4(message: Message, dbp: DataBaseProcessing,
-                   formater: Formater, tail_cutter: TailCutter,
-                   state: FSMContext):
-
-    try:
-        1/0
-
-    except Exception as e:
-
-        keyboard = formater.common_keyboard(default_keyboard=Role.USER)
-        text = formater.lexicon.base['base_err']
-        await tail_cutter()
-        msg = await message.answer(text=text,
-                                   reply_markup=keyboard)
-        await state.clear()
-        e.telegram_message = msg
-        raise
+    logger.info('OUT')

@@ -29,7 +29,8 @@ class DataBaseAbstract(ABC):
         self.session = session
 
     async def _get_one(self, table: str,
-                       **fields_values: dict[str, int | str]):
+                       **fields_values: dict[str, int | str]
+                       ) -> DeclarativeBase | None:
 
         async with self.session.begin():
 
@@ -89,24 +90,29 @@ class DataBaseAbstract(ABC):
 
         return result
 
-    async def add_one(self, table: str = None, instance=None,
+    async def add_one(self, table: str = None,
+                      instance: DeclarativeBase = None,
                       **data: dict[str, str | None | int]) -> DeclarativeBase:
 
         if not instance:
             table = self.tables[table]
-            instance = table(**data)
+            new_record = table(**data)
 
         async with self.session.begin():
 
             if data and 'id' in data and data['id'] is not None:
-                instance = await self.session.merge(instance)
+                new_record = await self.session.merge(new_record)
+
+            elif instance:
+                new_record = await self.session.merge(instance)
+
             else:
-                self.session.add(instance)
+                self.session.add(new_record)
 
             await self.session.commit()
-            self.session.expunge(instance)
+            self.session.expunge(new_record)
 
-        return instance
+        return new_record
 
     async def add_many(self, table: str,
                        data: list[dict[str, int | float]] = None,
@@ -197,10 +203,15 @@ class DataBaseProcessing(DataBaseAbstract):
                         **data) -> DeclarativeBase:
 
         if table == Table.USER:
-            instance = await self._get_one(table=table, **data)
 
-            if instance:
-                return instance
+            user = await self._get_one(table=table, **data)
+
+            if user:
+                if user.is_active is False:
+                    user.is_active = True
+                    return await self.add_one(instance=user)
+                else:
+                    return user
             else:
                 return await self.add_one(table=table, **data)
 
@@ -220,6 +231,7 @@ class DataBaseProcessing(DataBaseAbstract):
 
         if not instance:
             instance = await self._get_one(table=table, id=id)
+
         setattr(instance, target_field, new_value)
         instance = await self.add_one(instance=instance)
 
@@ -466,3 +478,12 @@ class DataBaseProcessing(DataBaseAbstract):
                 self.session.add_all(sale_rows)
                 await self.session.commit()
                 return (True, order_id)
+
+    async def load_admins(self, admins_list: list[int]):
+
+        for admin in admins_list:
+
+            is_exist = await self._get_one(table=Table.ADMIN,
+                                           tg_id=admin)
+            if not is_exist:
+                await self.add_one(table=Table.ADMIN, tg_id=admin)

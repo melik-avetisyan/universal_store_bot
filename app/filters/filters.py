@@ -24,16 +24,13 @@ class AdminFilter(BaseFilter):
 
 class RoleFilter(BaseFilter):
 
-    def __init__(self, user_role: Role) -> bool:
-        self.user_role = user_role
-
     async def __call__(self, event: CallbackQuery | Message,
                        dbp: DataBaseProcessing):
 
         role = await dbp.get_instance(table=Table.USER, target_field='role',
                                       tg_id=event.from_user.id)
         if role:
-            return role == self.user_role
+            return role == Role.ADMIN
 
 
 class CategoryInputValidation(BaseFilter):
@@ -191,7 +188,7 @@ class TextLinkValidation(BaseFilter):
 
         if field == 'description' and event.text:
 
-            return {'result': event.text[:1000]}
+            return {'result': event.text[:900]}
 
         elif field == 'link' and event.photo:
 

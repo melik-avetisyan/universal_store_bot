@@ -1,11 +1,9 @@
 import logging
 from asyncio import sleep
 from aiogram import Bot
-from config.log_config import mailing_handler
 
 
-logger = logging.getLogger(__name__)
-logger.addHandler(mailing_handler)
+mail_logger = logging.getLogger('mail_err')
 
 
 class Mailer:
@@ -37,9 +35,9 @@ class Mailer:
                     good_chat.append(chat)
 
                 except Exception:
-                    logger.error(f'Mailing exception data: chat_id={chat} '
-                                 f'text={text}, photo={photo}\n',
-                                 exc_info=True)
+                    mail_logger.error(f'Mailing exception data: chat_id={chat}'
+                                      f' text={text}, photo={photo}\n',
+                                      exc_info=True)
                     bad_chat.append(chat)
 
             await sleep(1)

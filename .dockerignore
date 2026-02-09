@@ -1,6 +1,8 @@
 .venv/
+.env
 .env.example
 __pycache__/
 bot_logs/
 pg_data/
-redis/
+redis_data/
+log_journal/

@@ -262,18 +262,20 @@ class Formater:
         return result
 
     def to_sale_table(self,
-                      basket: dict[int, list[float, str, int, str]],
+                      basket: dict[int, list[float, int]],
                       order_id: int
                       ) -> list[dict[str, int | float]]:
 
         sale_list = []
 
         for key, value in basket.items():
+
             position = {}
             position['сustomer_order_id'] = order_id
             position['product_id'] = int(key)
             position['amount'] = value[0]
-            position['cost'] = value[2]
+            position['cost'] = value[1]
+
             sale_list.append(position)
 
         return sale_list
@@ -426,9 +428,15 @@ class Formater:
                                        resize_keyboard=True)
         return keyboard
 
-    async def set_menu(self, bot: Bot):
+    async def set_menu(self, bot: Bot, environment: str):
 
-        menu_commands = [BotCommand(command=key, description=value)
-                         for key, value in self.lexicon.menu.items()]
+        if environment == 'dev':
+            menu_commands = [BotCommand(command=key, description=value)
+                             for key, value in
+                             self.lexicon.menu['dev'].items()]
+        else:
+            menu_commands = [BotCommand(command=key, description=value)
+                             for key, value in
+                             self.lexicon.menu['prod'].items()]
 
         await bot.set_my_commands(menu_commands)
