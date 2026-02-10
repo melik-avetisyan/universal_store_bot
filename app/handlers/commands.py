@@ -25,9 +25,9 @@ async def cmd_start_processing(message: Message, formater: Formater,
                                state: FSMContext, dbp: DataBaseProcessing,
                                tail_cutter: TailCutter):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     user_tg_id = message.from_user.id
 
@@ -114,9 +114,9 @@ async def cmd_start_processing(message: Message, formater: Formater,
         e.telegram_message = msg
         raise
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -131,9 +131,9 @@ async def cmd_change_role_processing(message: Message, dbp: DataBaseProcessing,
     if environment == 'prod':
         return None
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     user_tg_id = message.from_user.id
 
@@ -184,9 +184,9 @@ async def cmd_change_role_processing(message: Message, dbp: DataBaseProcessing,
         e.telegram_message = msg
         raise
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -195,9 +195,9 @@ async def cmd_change_role_processing(message: Message, dbp: DataBaseProcessing,
 async def to_main(callback: CallbackQuery, state: FSMContext,
                   formater: Formater, dbp: DataBaseProcessing):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     user_tg_id = callback.from_user.id
 
@@ -275,9 +275,9 @@ async def to_main(callback: CallbackQuery, state: FSMContext,
         e.telegram_message = msg
         raise
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -301,6 +301,12 @@ async def testing(message: Message, dbp: DataBaseProcessing,
                   formater: Formater):
 
     logger.info('START')
+
+    check = await dbp.check_test_data()
+
+    if check:
+        logger.info('OUT with no changes')
+        return None
 
     user = await dbp.recording(table=Table.USER,
                                tg_id=1234567890,
@@ -367,4 +373,4 @@ async def testing(message: Message, dbp: DataBaseProcessing,
 
         await dbp.add_many(table=Table.SALE, data=sale_list)
 
-    logger.info('OUT')
+    logger.info('OUT 200')

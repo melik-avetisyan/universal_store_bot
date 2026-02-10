@@ -21,9 +21,9 @@ router = Router()
 async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
                         formater: Formater, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
 
@@ -66,9 +66,9 @@ async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.update_data(basket={**basket})
     await state.set_state(FSM_User_Shopping.showcase)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -78,9 +78,9 @@ async def user_showcase(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
                    formater: Formater, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
 
@@ -136,9 +136,9 @@ async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.set_state(FSM_User_Shopping.category)
     await state.update_data(category={**category}, basket={**basket})
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -147,9 +147,9 @@ async def category(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
                           formater: Formater, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     category = state_data[Entity.CATEGORY]
@@ -211,9 +211,9 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
     await state.update_data(carousel={**carousel})
     await state.set_state(FSM_User_Shopping.product)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -222,9 +222,9 @@ async def product_prepare(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def product_reaction(callback: CallbackQuery, formater: Formater,
                            dbp: DataBaseProcessing, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     if callback.data in ('product_counter', 'amount'):
         if callback.data == 'amount':
@@ -328,8 +328,8 @@ async def product_reaction(callback: CallbackQuery, formater: Formater,
     await callback.message.delete()
     await state.update_data(carousel={**carousel}, basket={**basket})
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

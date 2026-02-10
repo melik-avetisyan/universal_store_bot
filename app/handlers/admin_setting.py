@@ -24,9 +24,9 @@ router = Router()
 async def admin_setting_owerview(callback: CallbackQuery, state: FSMContext,
                                  dbp: DataBaseProcessing, formater: Formater):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
         admins = await dbp.get_admins()
@@ -55,9 +55,9 @@ async def admin_setting_owerview(callback: CallbackQuery, state: FSMContext,
     await state.clear()
     await state.set_state(FSM_Admin_Setting.owerview)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -68,9 +68,9 @@ async def admin_setting_owerview(callback: CallbackQuery, state: FSMContext,
 async def show_window(callback: CallbackQuery, dbp: DataBaseProcessing,
                       formater: Formater, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_date = await state.get_data()
 
@@ -112,9 +112,9 @@ async def show_window(callback: CallbackQuery, dbp: DataBaseProcessing,
     new_state = getattr(FSM_Admin_Setting, window)
     await state.set_state(new_state)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -125,9 +125,9 @@ async def show_window(callback: CallbackQuery, dbp: DataBaseProcessing,
 async def window_processing(callback: CallbackQuery, formater: Formater,
                             state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     field = callback.data
     await state.update_data(field=field)
@@ -143,9 +143,9 @@ async def window_processing(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Admin_Setting.input)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -154,9 +154,9 @@ async def window_processing(callback: CallbackQuery, formater: Formater,
 async def del_pocessing(callback: CallbackQuery, dbp: DataBaseProcessing,
                         formater: Formater, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
 
@@ -198,9 +198,9 @@ async def del_pocessing(callback: CallbackQuery, dbp: DataBaseProcessing,
     await callback.message.delete()
     await state.set_state(new_state)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -210,9 +210,9 @@ async def input_processing(message: Message, dbp: DataBaseProcessing,
                            formater: Formater, state: FSMContext,
                            tail_cutter: TailCutter, result: str):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
 
@@ -261,9 +261,9 @@ async def input_processing(message: Message, dbp: DataBaseProcessing,
     await tail_cutter()
     await state.set_state(new_state)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -272,9 +272,9 @@ async def input_processing(message: Message, dbp: DataBaseProcessing,
 async def wrong_input_processing(message: Message, state: FSMContext,
                                  tail_cutter: TailCutter, formater: Formater):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     field = state_data['field']
@@ -290,9 +290,9 @@ async def wrong_input_processing(message: Message, state: FSMContext,
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -302,9 +302,9 @@ async def wrong_input_processing(message: Message, state: FSMContext,
 async def admin_change(callback: CallbackQuery, state: FSMContext,
                        formater: Formater, dbp: DataBaseProcessing):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
         admins = await dbp.get_admins()
@@ -332,9 +332,9 @@ async def admin_change(callback: CallbackQuery, state: FSMContext,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Admin_Setting.admin)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -344,9 +344,9 @@ async def process_user_shared(message: Message, dbp: DataBaseProcessing,
                               formater: Formater, tail_cutter: TailCutter,
                               state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     request_id = message.user_shared.request_id
     user_id = message.user_shared.user_id
@@ -382,9 +382,9 @@ async def process_user_shared(message: Message, dbp: DataBaseProcessing,
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -394,9 +394,9 @@ async def a_setting_owerview(message: Message, formater: Formater,
                              state: FSMContext, dbp: DataBaseProcessing,
                              tail_cutter: TailCutter):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
 
@@ -425,8 +425,8 @@ async def a_setting_owerview(message: Message, formater: Formater,
     await state.clear()
     await state.set_state(FSM_Admin_Setting.owerview)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg

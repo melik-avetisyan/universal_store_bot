@@ -29,9 +29,9 @@ router = Router()
 async def admin_orders_owerview(callback: CallbackQuery, formater: Formater,
                                 dbp: DataBaseProcessing, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
         orders_stat = await dbp.get_admin_orders_stat()
@@ -56,9 +56,9 @@ async def admin_orders_owerview(callback: CallbackQuery, formater: Formater,
     await state.clear()
     await state.set_state(FSM_Admin_Order.owerview)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -71,9 +71,9 @@ async def admin_orders_owerview(callback: CallbackQuery, formater: Formater,
 async def order_list_prepare(callback: CallbackQuery, state: FSMContext,
                              dbp: DataBaseProcessing, formater: Formater):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
         state_data = await state.get_data()
@@ -135,9 +135,9 @@ async def order_list_prepare(callback: CallbackQuery, state: FSMContext,
         e.telegram_message = msg
         raise
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -151,9 +151,9 @@ async def order_list_prepare(callback: CallbackQuery, state: FSMContext,
 async def order_list_processing(callback: CallbackQuery, formater: Formater,
                                 dbp: DataBaseProcessing, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     book = state_data['book']
@@ -216,9 +216,9 @@ async def order_list_processing(callback: CallbackQuery, formater: Formater,
     await callback.message.delete()
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -233,9 +233,9 @@ async def order_list_processing(callback: CallbackQuery, formater: Formater,
 async def show_order(callback: CallbackQuery, formater: Formater,
                      dbp: DataBaseProcessing, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     if callback.data.isdigit():
         order_id = int(callback.data)
@@ -273,9 +273,9 @@ async def show_order(callback: CallbackQuery, formater: Formater,
 
     await state.set_state(FSM_Admin_Order.show_order)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -284,9 +284,9 @@ async def show_order(callback: CallbackQuery, formater: Formater,
 async def change_order_prepare(callback: CallbackQuery, formater: Formater,
                                dbp: DataBaseProcessing, state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     order_id = state_data['order_id']
@@ -329,9 +329,9 @@ async def change_order_prepare(callback: CallbackQuery, formater: Formater,
                                         reply_markup=keyboard)
     await state.set_state(FSM_Admin_Order.change_order)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -342,9 +342,9 @@ async def change_order_prepare(callback: CallbackQuery, formater: Formater,
 async def change_reaction(callback: CallbackQuery, formater: Formater,
                           state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     data_text = callback.data
 
@@ -367,9 +367,9 @@ async def change_reaction(callback: CallbackQuery, formater: Formater,
     new_state = getattr(FSM_Admin_Order, data_text)
     await state.set_state(new_state)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -383,9 +383,9 @@ async def change_reaction(callback: CallbackQuery, formater: Formater,
 async def static_button_processing(callback: CallbackQuery, formater: Formater,
                                    state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     basket = state_data['stage_basket']
@@ -420,9 +420,9 @@ async def static_button_processing(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Admin_Order.change_order)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -431,9 +431,9 @@ async def static_button_processing(callback: CallbackQuery, formater: Formater,
 async def amount_input_prepare(callback: CallbackQuery, formater: Formater,
                                state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     current_position = callback.data
     await state.update_data(current_position=current_position)
@@ -445,9 +445,9 @@ async def amount_input_prepare(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Admin_Order.input_amount)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -456,9 +456,9 @@ async def amount_input_prepare(callback: CallbackQuery, formater: Formater,
 async def amount_zero_back(callback: CallbackQuery, formater: Formater,
                            state: FSMContext):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     stage_basket = state_data['stage_basket']
@@ -485,9 +485,9 @@ async def amount_zero_back(callback: CallbackQuery, formater: Formater,
     msg = await callback.message.answer(text=text, reply_markup=keyboard)
     await state.set_state(FSM_Admin_Order.change_amount)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -499,9 +499,9 @@ async def input_processing(message: Message, formater: Formater,
                            state: FSMContext, tail_cutter: TailCutter,
                            field):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_data = await state.get_data()
     state_state = await state.get_state()
@@ -551,9 +551,9 @@ async def input_processing(message: Message, formater: Formater,
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -563,9 +563,9 @@ async def input_processing(message: Message, formater: Formater,
 async def wrong_input_processing(message: Message, formater: Formater,
                                  state: FSMContext, tail_cutter: TailCutter):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     state_state = await state.get_state()
     text = formater.lexicon.base['input_error']
@@ -584,9 +584,9 @@ async def wrong_input_processing(message: Message, formater: Formater,
     await tail_cutter()
     msg = await message.answer(text=text, reply_markup=keyboard)
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
 
@@ -596,9 +596,9 @@ async def save_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
                           state: FSMContext, formater: Formater,
                           mailer: Mailer):
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'START \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'START \n{log_data}\n{log_state}')
 
     try:
         state_data = await state.get_data()
@@ -683,8 +683,8 @@ async def save_processing(callback: CallbackQuery, dbp: DataBaseProcessing,
         e.telegram_message = msg
         raise
 
-    log_data = await state.get_data()
-    log_state = await state.get_state()
-    logger.info(f'OUT \n{log_data}\n{log_state}')
+    # log_data = await state.get_data()
+    # log_state = await state.get_state()
+    # logger.info(f'OUT \n{log_data}\n{log_state}')
 
     return msg
