@@ -2,8 +2,8 @@ services:
 
   bot:
     build: .
-    image: universal_store_bot:1.0
     container_name: bot
+    restart: always
     env_file:
       - .env
     environment:
