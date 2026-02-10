@@ -487,3 +487,10 @@ class DataBaseProcessing(DataBaseAbstract):
                                            tg_id=admin)
             if not is_exist:
                 await self.add_one(table=Table.ADMIN, tg_id=admin)
+
+    async def check_test_data(self):
+
+        is_exist = await self._get_one(table=Table.USER,
+                                       name='Darth Vader')
+
+        return is_exist

@@ -302,6 +302,12 @@ async def testing(message: Message, dbp: DataBaseProcessing,
 
     logger.info('START')
 
+    check = await dbp.check_test_data()
+
+    if check:
+        logger.info('OUT with no changes')
+        return None
+
     user = await dbp.recording(table=Table.USER,
                                tg_id=1234567890,
                                name='Darth Vader',
